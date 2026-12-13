@@ -17,6 +17,16 @@ export async function processCover(bytes: Uint8Array) {
   return { bytes: out, width: width!, height: height! };
 }
 
+// Raster formats sharp reports for user uploads ("heif" covers AVIF; the bundled libheif cannot decode HEVC HEIC). SVG, PDF and the rest are refused.
+const UPLOAD_FORMATS = new Set(["jpeg", "png", "webp", "heif", "gif", "tiff"]);
+
+/** Like `processCover` for a file the user uploaded: sharp must report a raster format (never SVG), animated images keep their first frame. */
+export async function processUpload(bytes: Uint8Array) {
+  const { format } = await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
+  if (!format || !UPLOAD_FORMATS.has(format)) throw new Error(`Unsupported upload format: ${format}`);
+  return processCover(bytes);
+}
+
 /** Writes the WebP as `<bookId>-<sha256 first 16 hex>.webp` and returns the cover key `<userId>/<file>`. */
 export async function saveCover(userId: string, bookId: string, bytes: Uint8Array) {
   const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 16);

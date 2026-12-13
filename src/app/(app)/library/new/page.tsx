@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { OpenLibraryError, QueryError, searchEditions, type EditionCandidate } from "@/lib/openlibrary";
 import { AddBookForm } from "@/features/books/components/AddBookForm";
-import { CoverPreview, EditionCard } from "@/features/books/components/EditionCard";
+import { EditionCard } from "@/features/books/components/EditionCard";
 import { AppHeader } from "../AppHeader";
 
 export const instant = false; // per-request session and search params
@@ -14,10 +14,11 @@ export default async function NewBookPage({ searchParams }: PageProps<"/library/
   const params = await searchParams;
   const q = first(params.q);
   const pick = first(params.pick);
+  const manual = first(params.manual) === "1";
 
   let candidates: EditionCandidate[] = [];
   let problem: string | null = null;
-  if (q !== undefined) {
+  if (q !== undefined && !manual) {
     try {
       candidates = await searchEditions(q);
     } catch (error) {
@@ -27,6 +28,13 @@ export default async function NewBookPage({ searchParams }: PageProps<"/library/
     }
   }
   const picked = candidates.find((c) => String(c.coverId) === pick); // an unknown pick is ignored
+  const manualHref = `/library/new?${new URLSearchParams(q === undefined ? { manual: "1" } : { q, manual: "1" })}`;
+  const isIsbn = /^(?:\d{13}|\d{9}[\dX])$/.test((q ?? "").replace(/[\s-]/g, "").toUpperCase()); // same rule as the search
+  const manualLink = (
+    <Link href={manualHref} prefetch={false} className="inline-flex min-h-11 items-center text-body underline underline-offset-4 hover:text-muted">
+      Add it manually
+    </Link>
+  );
 
   return (
     <>
@@ -62,24 +70,28 @@ export default async function NewBookPage({ searchParams }: PageProps<"/library/
           )}
         </form>
 
-        {q === undefined && <p className="text-body text-muted">Type a title or an ISBN to find editions with their covers.</p>}
-        {q !== undefined && !problem && candidates.length === 0 && (
+        {q === undefined && !manual && <p className="text-body text-muted">Type a title or an ISBN to find editions with their covers.</p>}
+        {q !== undefined && !manual && !problem && candidates.length === 0 && (
           <div className="py-s5">
             <p className="font-serif text-empty">No editions with a cover found for “{q.trim()}”.</p>
-            <p className="mt-s2 text-body text-muted">Try another spelling or the ISBN. Uploading your own cover is coming later.</p>
+            <p className="mt-s2 text-body text-muted">Try another spelling or the ISBN, or add the book yourself with a cover image from your computer.</p>
+            {manualLink}
           </div>
         )}
 
-        {picked && (
-          <section aria-label="Selected edition" className="mb-s8 grid grid-cols-[minmax(200px,280px)_minmax(0,560px)] gap-s7 max-[760px]:grid-cols-1 max-[760px]:gap-s5">
-            <div className="max-[760px]:max-w-[200px]">
-              <CoverPreview candidate={picked} eager />
-            </div>
+        {manual && (
+          <section aria-label="Add a book manually">
+            <AddBookForm initialTitle={isIsbn ? "" : (q ?? "").trim()} />
+          </section>
+        )}
+
+        {!manual && picked && (
+          <section aria-label="Selected edition">
             <AddBookForm key={picked.coverId} candidate={picked} />
           </section>
         )}
 
-        {candidates.length > 0 && (
+        {!manual && candidates.length > 0 && (
           <section aria-label="Editions found">
             <h2 className="mb-s5 font-serif text-section-sm sm:text-section">{picked ? "Other editions" : "Choose an edition"}</h2>
             <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-[34px] gap-y-s6 max-[600px]:gap-x-[17px]">
@@ -89,6 +101,8 @@ export default async function NewBookPage({ searchParams }: PageProps<"/library/
                 </li>
               ))}
             </ul>
+            <p className="mt-s5 text-body text-muted">Not the one you want?</p>
+            {manualLink}
           </section>
         )}
       </main>

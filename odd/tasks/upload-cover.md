@@ -12,9 +12,12 @@ Branch: `feat/upload-cover` (stacked on `feat/add-book`). Delivery strategy: `as
 
 ## Tasks
 
-- [ ] T1 — S1–S4 — upload support in `createBook` (or a sibling action), `bodySizeLimit`, upload UI in `/library/new`, tests — worker (Risk: item 2) — commit: _pending_
-- [ ] T2 — S2–S4 — independent verification — gentle-ai-verify — commit: none
+- [x] T1 — S1–S4 — upload support in `createBook` (or a sibling action), `bodySizeLimit`, upload UI in `/library/new`, tests — worker (Risk: item 2) — commit: see L4
+- [x] T2 — S2–S4 — independent verification — gentle-ai-verify — commit: none
 
 ## Log
 
 - **L1** (user, verbatim): "segui" — after step 4 closed with 15 non-blocking review advisories; the hardening batch (rate limits, idempotency, logging, pick re-search, NUL, docs) stays pending before a public deploy (odd/tasks/add-book.md L4–L5).
+- **L2** (T1 evidence): `experimental.serverActions.bodySizeLimit: "6mb"` (Next 16.5 keeps it under experimental; 6 MB so our 5 MB check answers first); `processUpload` (sharp format allow-list jpeg/png/webp/heif/gif/tiff, SVG and everything else refused, first frame only); createBook takes `coverId` or a non-empty `cover` file (file wins), size from the bytes, NUL rejected in title/authors; `/library/new?manual=1` manual form and "Use my own image instead" with live preview; docs. RED 21/23 fail; GREEN 23/23. Parent: removed HEIC from user-facing text (bundled sharp has no HEVC decoder).
+- **L3** (T2 verify): S2–S4 pass, no blockers; 40+ upload probes (size window, MIME/extension spoofing, SVG variants incl. XXE/external refs, polyglots, truncated files, header bombs, 50k-frame GIF, filenames with traversal/NUL, EXIF/GPS stripped, DB failure → no orphan), real Chromium with and without JS, keyboard, 390 px; 10 concurrent 5 MB uploads keep the server responsive (RSS +~30 MB each). Should-fix: >6 MB bodies end in Next's generic error page and lose the form; docs still quoted HEIC; no per-user throttle (R1-001, now cheaper to abuse).
+- **L4** (parent fixes + commit): client-side 5 MB check in AddBookForm (clears the input and shows "That image is larger than 5 MB." without a round trip; checked in Chromium: 7 MB → error and no file kept, 4 MB → no error); docs error text without HEIC. Parent reran: build 0, test 160/160 (1264 expects), lint 0, tsc 0. Commit: `feat: upload a cover from disk`.

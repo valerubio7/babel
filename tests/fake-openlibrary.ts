@@ -1,5 +1,6 @@
 // Preloaded into the test server process only (`bun --preload`, see startApp): answers Open Library requests
 // from fixtures so no test touches the network. Production code has no seam; this file is never imported.
+import { appendFileSync } from "node:fs";
 import sharp from "sharp";
 
 const realFetch = globalThis.fetch;
@@ -18,6 +19,9 @@ globalThis.fetch = (async (input: Request | string | URL, init?: RequestInit) =>
     if (q === "unavailable") return new Response("boom", { status: 500 });
     return Response.json({ docs: DOCS[q] ?? [] });
   }
-  if (url.hostname === "covers.openlibrary.org") return new Response(png, { headers: { "content-type": "image/png" } });
+  if (url.hostname === "covers.openlibrary.org") {
+    if (process.env.FAKE_OL_LOG) appendFileSync(process.env.FAKE_OL_LOG, `${url}\n`); // lets a test prove a cover was (not) requested
+    return new Response(png, { headers: { "content-type": "image/png" } });
+  }
   return realFetch(input as string, init);
 }) as typeof fetch;
