@@ -1,10 +1,28 @@
 {
   "title": "Babel — Library",
-  "brief": "The main library screen of Babel: a masonry grid of book covers that keep their real proportions, with filters by reading status and format, so the library feels like a curated collection, not a spreadsheet.",
+  "brief": "The main screen of Babel, a personal log of the books you own and read: the books shown as covers in a masonry grid that keeps each cover's real proportions, with filters by reading status and format.",
   "feature": "odd/tasks/babel-foundation.md",
   "artboards": [
-    { "file": "01-gallery.html", "title": "Gallery", "tradeoff": "Calm and scannable: title, author and status always visible under each cover; captions add vertical noise and lower cover density.", "width": 1440, "height": 900 },
-    { "file": "02-editorial.html", "title": "Editorial", "tradeoff": "Most 'curated': masthead, Now reading hero and month chapters with registry numbers; the fixed index rail costs 320px of grid and chapters split the masonry.", "width": 1440, "height": 900 },
-    { "file": "03-reading-room.html", "title": "Reading room", "tradeoff": "Most immersive: dark room, covers only, floating dock; title and author appear only on hover or focus, so scanning relies on the covers themselves and touch users get titles only.", "width": 1440, "height": 900 }
+    {
+      "file": "01-gallery.html",
+      "title": "Gallery",
+      "tradeoff": "Calm and scannable: title, author and status always visible under each cover; captions add vertical noise and lower cover density.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-editorial.html",
+      "title": "Editorial",
+      "tradeoff": "Most editorial: masthead, Now reading hero and month chapters with registry numbers; the fixed index rail costs 320px of grid and chapters split the masonry.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-reading-room.html",
+      "title": "Reading room",
+      "tradeoff": "Most immersive: dark room, covers only, floating dock; title and author appear only on hover or focus, so scanning relies on the covers themselves and touch users get titles only.",
+      "width": 1440,
+      "height": 900
+    }
   ]
 }

@@ -6,25 +6,26 @@ Leé primero `docs/product.md`. Este documento explica cómo está construido Ba
 
 | Tema | Elección | Por qué |
 | --- | --- | --- |
-| Framework | **Next.js** (App Router, TypeScript) | Full-stack en un solo deploy: Server Components para leer, Server Actions para escribir. El ecosistema más grande. |
-| Base de datos | **Postgres** (Neon) | Una app pública multiusuario sobre hosting serverless necesita una base de datos real accesible por red. Plan gratuito y branches para previews. |
+| Runtime y paquetes | **Bun** | Un solo binario para instalar dependencias, correr scripts y ejecutar la app. |
+| Framework | **Next.js** (App Router, TypeScript) | Full-stack en un solo proceso: Server Components para leer, Server Actions para escribir. |
+| Base de datos | **Postgres** | Una app multiusuario necesita una base de datos real. Corre como servicio de base de datos en Dokploy. |
 | ORM | **Drizzle** | SQL tipado sin motor en runtime. Las migraciones son archivos SQL planos que se pueden leer. |
-| Auth | **Better Auth** | Self-hosted; guarda sesiones y usuarios en nuestro propio Postgres a través de su adapter de Drizzle. Sin costo por usuario. |
-| Imágenes | **Cloudflare R2** + **sharp** | Object storage compatible con S3 y sin costo de egress. Las portadas son la parte más pesada de la app, así que el egress importa. |
+| Auth | **Better Auth** | Self-hosted; guarda sesiones y usuarios en nuestro propio Postgres a través de su adapter de Drizzle. |
+| Imágenes | **Disco local** + **sharp** | Las portadas se guardan en un volumen del servidor. Sin servicios externos de storage. |
 | Estilos | **Tailwind CSS** | Viene con el starter de Next.js. Los design tokens viven en variables CSS. |
-| Hosting | **Vercel** | Cero configuración para Next.js. |
+| Deploy | **Dokploy** en un servidor propio | La app corre como contenedor Docker; Postgres y el volumen de portadas viven en el mismo servidor. |
 
 ## Vista general del sistema
 
 ```
-Navegador ──► Next.js en Vercel
-                ├─ Server Components ──► Drizzle ──► Postgres (Neon)
-                ├─ Server Actions    ──► Drizzle / R2
-                ├─ /api/auth/*       ──► Better Auth ──► Postgres
-                └─ pipeline de portadas ──► Open Library / Google Books (fetch)
-                                        ──► sharp (decodificar, redimensionar, medir)
-                                        ──► R2 (guardar)
-Navegador ◄── portadas servidas desde el dominio público de R2 (vía next/image)
+Navegador ──► Dokploy (servidor propio) ──► contenedor Next.js (Bun)
+                                              ├─ Server Components ──► Drizzle ──► Postgres
+                                              ├─ Server Actions    ──► Drizzle / disco
+                                              ├─ /api/auth/*       ──► Better Auth ──► Postgres
+                                              ├─ /covers/*         ──► disco (volumen COVERS_DIR)
+                                              └─ pipeline de portadas ──► Open Library (fetch)
+                                                                      ──► sharp (decodificar, redimensionar, medir)
+                                                                      ──► disco (guardar)
 ```
 
 ## Modelo de datos
@@ -40,7 +41,7 @@ book ─────────────── n ┬ book_author ┬ n ─�
   title       text     │ position    │                   name       text
   status      enum     └─────────────┘                   unique(user_id, name)
   format      enum
-  cover_key   text      -- key del objeto en R2
+  cover_key   text      -- ruta relativa a COVERS_DIR
   cover_width  int      -- píxeles, después de procesar
   cover_height int
   created_at  timestamptz  -- "fecha de registro"
@@ -56,73 +57,71 @@ book ─────────────── n ┬ book_author ┬ n ─�
 Una columna `authors text[]` en `book` sería el modelo más chico, y se evaluó. Elegimos una tabla intermedia con `position` porque:
 
 - el orden de los autores importa y queda explícito;
-- "todos los libros de Borges" es una vista natural para una colección, y se resuelve con un join indexado común;
+- "todos los libros de Borges" es una vista natural para un registro, y se resuelve con un join indexado común;
 - corregir un nombre de autor mal escrito actualiza todos sus libros de una vez.
 
-Los autores pertenecen a un usuario (`author.user_id`) y nunca se comparten entre bibliotecas. El error de tipeo de una persona nunca aparece en los datos de otra, y no hay nada que moderar.
+Los autores pertenecen a un usuario (`author.user_id`) y nunca se comparten entre registros. El error de tipeo de una persona nunca aparece en los datos de otra.
 
 ### Decisión: las dimensiones de la portada viven en la base de datos
 
-La grilla masonry tiene que ubicar cada tarjeta **antes** de que cargue su imagen. Si no, el layout salta a medida que llegan las imágenes. Guardar `cover_width` y `cover_height` permite que el servidor mande la proporción exacta en el primer HTML. Es el detalle técnico central del producto.
+La grilla masonry tiene que ubicar cada tarjeta **antes** de que cargue su imagen. Si no, el layout salta a medida que llegan las imágenes. Guardar `cover_width` y `cover_height` permite que el servidor mande la proporción exacta en el primer HTML.
 
 ## Pipeline de portadas
 
-Toda portada, buscada o subida, pasa por el mismo pipeline en el servidor y termina en nuestro propio storage.
+Toda portada, buscada o cargada, pasa por el mismo pipeline en el servidor y termina en el disco del servidor.
 
 1. **Obtener los bytes.**
-   - *Búsqueda:* el servidor arma la URL de la imagen a partir de un cover ID de Open Library o un volume ID de Google Books que devolvió nuestra propia búsqueda. **El cliente nunca manda una URL.** Manda un ID, y el servidor solo descarga de una lista de hosts permitidos. Eso previene SSRF.
-   - *Subida:* el cliente manda un archivo. Límite: 5 MB, configurado con `serverActions.bodySizeLimit`, porque el valor por defecto de 1 MB queda chico para una foto de celular.
+   - *Búsqueda:* el servidor arma la URL de la imagen en `covers.openlibrary.org` a partir de un cover ID que devolvió nuestra propia búsqueda. **El cliente nunca manda una URL.** Manda un cover ID, y el servidor solo descarga de ese host. Eso previene SSRF.
+   - *Carga desde el disco:* la persona elige un archivo de imagen de su computadora y el formulario lo sube. Límite: 5 MB, configurado con `serverActions.bodySizeLimit`, porque el valor por defecto de 1 MB queda chico para una foto de celular.
 2. **Decodificar con sharp.** Si sharp no puede decodificar los bytes, el archivo no es una imagen y se rechaza. Nunca confiamos en el MIME type declarado.
 3. **Normalizar.** Aplicar la rotación EXIF, redimensionar a un ancho máximo de 800 px (nunca agrandar) y codificar como WebP.
 4. **Medir.** Leer el ancho y alto finales y guardarlos en el libro.
-5. **Guardar.** Escribir en R2 en `covers/<userId>/<bookId>-<contentHash>.webp`. El hash del contenido hace que el archivo sea inmutable, así que se puede cachear para siempre.
-6. **Servir.** `next/image` con el dominio público de R2 en `images.remotePatterns`.
+5. **Guardar.** Escribir en `COVERS_DIR/<userId>/<bookId>-<contentHash>.webp`. El hash del contenido hace que el archivo sea inmutable, así que se puede cachear para siempre. Al borrar un libro se borra también su archivo.
+6. **Servir.** Un route handler en `/covers/[...path]` lee el archivo del disco y lo devuelve con `Cache-Control: private, max-age=31536000, immutable`. Solo lo entrega si la sesión pertenece al `userId` de la ruta. Las imágenes ya están optimizadas en el paso 3, así que se muestran sin la optimización de `next/image`.
 
-Por qué copiamos las portadas en vez de linkear las originales: las APIs externas de portadas son lentas, a veces devuelven placeholders de 1×1 y pueden cambiar sus URLs. Una app de colección no puede tener portadas rotas.
+Por qué copiamos las portadas en vez de linkear las de Open Library: su API de portadas es lenta, a veces devuelve placeholders de 1×1 y puede cambiar sus URLs. Un registro no puede tener portadas rotas.
 
 ## Búsqueda
 
-Una Server Action consulta `search.json` de Open Library (título, autor, ISBN, cover ID). Si no encuentra nada útil, recurre a la API de Google Books. Los resultados se normalizan a una sola forma:
+Una Server Action consulta `search.json` de Open Library (título, autor, ISBN, cover ID) y normaliza los resultados:
 
 ```ts
 type EditionCandidate = {
-  source: "openlibrary" | "googlebooks";
-  sourceId: string;      // cover id / volume id
+  coverId: number;          // cover id de Open Library
   title: string;
   authors: string[];
   coverPreviewUrl: string;  // solo para el selector; nunca se guarda
 };
 ```
 
-La búsqueda corre en el servidor: así las API keys quedan secretas, el cliente ve una forma estable, y más adelante se puede agregar rate limiting en un único lugar.
+Los resultados sin `cover_i` no se muestran como candidatos con portada: para esos libros queda la carga desde el disco. La búsqueda corre en el servidor, así el cliente ve una forma estable y más adelante se puede agregar rate limiting en un único lugar.
 
 ## Grilla masonry
 
 - **Algoritmo de layout:** "primero la columna más corta", calculado en un componente cliente chico a partir de las proporciones conocidas y el ancho del contenedor. Cada tarjeta se posiciona en absoluto con `transform: translate(x, y)`.
 - **El orden del DOM se mantiene cronológico.** Se descartó CSS `columns` porque ordena los elementos de arriba hacia abajo por columna, lo que rompe tanto el orden de lectura como el orden de tabulación del teclado.
-- **Movimiento:** cuando cambian los filtros, las tarjetas se mueven con una transición CSS de `transform` (FLIP gratis, porque solo cambia `transform`). Con `prefers-reduced-motion` saltan sin transición.
+- **Movimiento:** cuando cambian los filtros, las tarjetas se mueven con una transición CSS de `transform`. Con `prefers-reduced-motion` saltan sin transición.
 - **SSR:** el servidor renderiza las tarjetas con su proporción en una grilla CSS simple de respaldo. Después el cliente la convierte en masonry, así que no hay pantalla en blanco antes de la hidratación.
-- Revisar el masonry nativo de CSS cuando sea estable en todos los navegadores principales.
 
 ## Estructura del proyecto
 
 ```
 src/
   app/
-    (marketing)/page.tsx          # landing pública
     (auth)/sign-in/page.tsx
     (app)/library/page.tsx        # la grilla
-    (app)/library/new/page.tsx    # búsqueda + subida
+    (app)/library/new/page.tsx    # búsqueda + carga desde el disco
     (app)/library/[bookId]/page.tsx
     api/auth/[...all]/route.ts    # handler de Better Auth
+    covers/[...path]/route.ts     # sirve portadas desde COVERS_DIR
   db/
     schema.ts                     # tablas de Drizzle
     index.ts                      # cliente de la base
   lib/
     auth.ts                       # config de Better Auth + helper getSession
-    storage.ts                    # cliente de R2
+    storage.ts                    # leer, escribir y borrar archivos en COVERS_DIR
     covers.ts                     # pipeline de sharp
-    search/                       # openlibrary.ts, googlebooks.ts
+    openlibrary.ts                # búsqueda y descarga de portadas
   features/books/
     actions.ts                    # Server Actions (crear, actualizar, borrar)
     queries.ts                    # lecturas, siempre filtradas por userId
@@ -137,31 +136,35 @@ La regla para `features/`: el código que sabe de libros vive ahí. `lib/` conti
 1. **Toda consulta se filtra por el usuario de la sesión.** `queries.ts` y `actions.ts` leen el `userId` de la sesión, nunca del input. Un id de libro que llega del cliente siempre se verifica con `where id = ? and user_id = ?`.
 2. **Validar todo input de Server Actions** en el borde con Zod: largo del título, cantidad de autores, enums, tamaño de archivo.
 3. **Nunca se descargan URLs enviadas por el cliente** (ver Pipeline de portadas).
-4. **Las subidas se decodifican antes de guardarse**, y el archivo guardado es siempre nuestro propio WebP re-codificado.
-5. Los secretos quedan en variables de entorno (`.env.local`, env de Vercel). `.env.example` lista solo los nombres.
+4. **Las cargas se decodifican antes de guardarse**, y el archivo guardado es siempre nuestro propio WebP re-codificado.
+5. **Las rutas de archivo nunca salen del input.** `storage.ts` arma la ruta con `userId`, `bookId` y el hash, y rechaza cualquier ruta que resuelva fuera de `COVERS_DIR` (path traversal).
+6. Los secretos quedan en variables de entorno (`.env.local` en desarrollo, variables del servicio en Dokploy). `.env.example` lista solo los nombres.
 
 ## Entorno
 
 ```
-DATABASE_URL=            # connection string de Postgres en Neon
+DATABASE_URL=            # connection string de Postgres
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=
-R2_ACCOUNT_ID=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-R2_BUCKET=
-R2_PUBLIC_URL=
-GOOGLE_BOOKS_API_KEY=    # opcional; sin ella la búsqueda usa solo Open Library
+COVERS_DIR=              # carpeta de portadas; en Dokploy, un volumen montado
 ```
+
+## Deploy en Dokploy
+
+- **App:** un `Dockerfile` basado en la imagen oficial de Bun que instala dependencias, corre `bun run build` y arranca con `bun run start`. Next.js con `output: "standalone"` si hace falta achicar la imagen.
+- **Postgres:** un servicio de base de datos de Dokploy en el mismo servidor. La app lo usa por `DATABASE_URL`.
+- **Portadas:** un volumen persistente montado en `COVERS_DIR`. Sin el volumen, cada redeploy borraría las portadas.
+- **Migraciones:** `bun run db:migrate` antes de arrancar la nueva versión.
+- **Backups:** el registro vive en dos lugares, la base y el volumen de portadas. Hay que respaldar los dos; Dokploy tiene backups programados para la base, el volumen necesita su propia copia.
 
 ## Orden de construcción
 
 1. Scaffold + schema + primera migración *(esta base)*.
 2. Auth (Better Auth, página de inicio de sesión, layout `(app)` protegido).
-3. Grilla de la biblioteca leyendo de la base (datos de seed).
-4. Agregar libro: búsqueda → elegir → pipeline de portadas → guardar.
-5. Agregar libro: subida manual como respaldo.
+3. Grilla del registro leyendo de la base (datos de seed).
+4. Agregar libro: búsqueda en Open Library → elegir → pipeline de portadas → guardar.
+5. Agregar libro: carga de la imagen desde el disco.
 6. Detalle del libro: cambio de estado, editar, borrar.
-7. Deploy (Vercel + Neon + R2).
+7. Deploy en Dokploy (Dockerfile, Postgres, volumen de portadas, backups).
 
 Cada paso es un PR revisable.

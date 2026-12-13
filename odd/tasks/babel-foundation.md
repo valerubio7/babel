@@ -5,19 +5,24 @@ Branch: `feat/foundation`. Delivery strategy: `ask-on-risk`. Forecast: ~400 auth
 
 ## Specs
 
-- **S1 — Idea.** "Babel es una aplicación web para registrar los libros que tenés, con una idea central: que la biblioteca se sienta como una colección curada, no una planilla."
+- **S1 — Idea.** "el producto es un lugar para llevar el regisro o dirario personal para logear tu slibros y lecturas en algun lugar personal". The masonry is how the library is shown, not the product. The tagline "una biblicoteca q se siente como una coleccion curado no como una plantilla" is removed everywhere.
 - **S2 — Grid.** "Las portadas son el elemento principal y viven en una grilla masonry donde cada tarjeta conserva la proporción real de su tapa, generando una composición editorial."
 - **S3 — Book data.** "Cada libro guarda: título, uno o más autores, portada, estado de lectura (pending / reading / finished), formato (physical / digital) y fecha de registro."
 - **S4 — Audience.** "es para una necesidad perosnal pero la voy a desplegar en internet para q la gente le interese pueda usarla"
-- **S5 — Covers.** "Búsqueda + fallback manual" — search by title/ISBN in Open Library/Google Books; if not found, upload the image.
-- **S6 — Stack.** "Next.js" (chosen over SvelteKit and Astro after the comparison).
+- **S5 — Covers.** "solo buscqueda con open librery y la opcionde cargar la imagen del disco" — search Open Library only; otherwise upload an image file. No Google Books.
+- **S6 — Stack.** "Next.js" (chosen over SvelteKit and Astro). "quiero usan bun no node" — Bun instead of Node/npm.
 - **S7 — Deliverables.** "Documento de idea + arquitectura", "Direcciones visuales (mockups HTML)", "Scaffold inicial del proyecto" — "Estructura base corriendo, sin features todavía."
+
+- **S8 — Deploy and storage.** "se va  a desplegar en dokploy en un servidor local, no se va a usar cloudflare r2, sino el disco".
+- **S9 — Agent files.** "elimina @AGENTS.md".
 
 ## Tasks
 
 - [x] T1 — S1–S6, S7(doc) — product + architecture docs in `docs/` — inline — commit: `2eb5b8a`
 - [x] T2 — S1–S3, S7(mockups) — 3 visual directions of the library screen in `design/library/` — inline — commit: `f4ff651`
 - [x] T3 — S3, S6, S7(scaffold) — Next.js scaffold, Drizzle schema, builds and lints — worker — commit: see L7
+- [x] T4 — S1, S5, S8 — rewrite docs/product.md and docs/architecture.md for the new framing, Dokploy, disk storage, Open Library only — inline — commit: see L9
+- [ ] T5 — S1, S6, S9 — switch to Bun, delete AGENTS.md, remove the tagline from README/app — worker — commit: _pending_
 
 ## Log
 
@@ -28,3 +33,9 @@ Branch: `feat/foundation`. Delivery strategy: `ask-on-risk`. Forecast: ~400 auth
 - **L5** (T2 design): `design/library/` with 3 artboards: `01-gallery.html` (Gallery), `02-editorial.html` (Editorial), `03-reading-room.html` (Reading room). Shared masonry: shortest-column-first, absolute transforms, chronological DOM order. Verified by headless Chromium screenshots at 1440 and 390 px; fixed a cover padding bug (`cqi` on the container itself) and the mobile dock overflow.
 - **L6** (user): "la docu en espanol porfa" — project documentation (`docs/`, `README.md`) is written in Spanish from now on; code, identifiers and commit messages stay in English. `docs/product.md` and `docs/architecture.md` translated; T3 worker told to write README.md in Spanish.
 - **L7** (T3 evidence): Next.js 16.5.1, React 19.3.1, Tailwind 4.3.3, drizzle-orm 0.45, drizzle-kit 0.31, postgres.js 4.3. First migration `drizzle/0000_*.sql` with both enums, 3 tables, unique(user_id,name), cascade FKs, index (user_id, created_at). Parent reran: lint 0, build 0, tsc 0. Parent fix: `drizzle.config.ts` loads `.env.local` via `@next/env` (drizzle-kit does not read it). Blocked: `.env.example` cannot be written by agents (Gentle AI safety policy on `.env*`); the user must create it. Not run: migration against a real database.
+- **L8** (user, verbatim): "- quiero usan bun no node
+-  elimina @AGENTS.md 
+- la frase \"una biblicoteca q se siente como una coleccion curado no como una plantilla\" es mala, elimina eso
+- describis el producto como si que se ordenen en mansonry fuera el producto enrealidad el producto es un lugar para llevar el regisro o dirario personal para logear tu slibros y lecturas en algun lugar personal
+- sobre la arquitectura: se va  a desplegar en dokploy en un servidor local, no se va a usar cloudflare r2, sino el disco, ademas solo buscqueda con open librery y la opcionde cargar la imagen del disco"
+- **L9** (T4 evidence): `docs/product.md` reframed as a personal log of books and readings (masonry = presentation); tagline removed. `docs/architecture.md`: Bun runtime, Dokploy on own server, covers on disk (`COVERS_DIR` volume, served by an owner-checked route handler), Open Library only, upload from disk; R2, Neon, Vercel and Google Books removed. New open question: reading dates (start/finish/re-read) for the "diary" framing. `design/library/design.json` brief updated.

@@ -1,25 +1,26 @@
 # Babel — Producto
 
-> Una biblioteca que se siente como una colección curada, no como una planilla.
-
 ## La idea
 
-Babel es una aplicación web para registrar los libros que tenés. La mayoría de las apps para seguir libros son listas: filas, columnas, estrellas, barras de progreso. Babel va por el otro lado. **Las portadas son la interfaz.** Viven en una grilla masonry donde cada tarjeta conserva la proporción real de su tapa, así que un libro de bolsillo, una edición de tapa dura alta y un libro de arte cuadrado quedan uno al lado del otro como en un estante de verdad. La página se lee como una doble página editorial.
+Babel es un registro personal de tus libros y tus lecturas: un lugar propio donde anotar qué libros tenés, cuáles estás leyendo, cuáles terminaste y cuáles esperan su turno. Funciona como un diario de lector, pero ordenado por libro.
 
-Babel nace como una herramienta personal, pero se despliega públicamente para que cualquiera a quien le interese pueda registrarse y llevar su propia biblioteca.
+Nace de una necesidad personal y se despliega en internet para que cualquiera a quien le interese pueda registrarse y llevar su propio registro.
+
+## Cómo se ve
+
+El registro se muestra con las portadas. Cada libro aparece con su tapa en una grilla masonry, donde cada tarjeta conserva la proporción real de la tapa. Es la forma de presentar el registro, no el producto en sí: lo que importa es que el registro esté completo, sea rápido de llevar y sea tuyo.
 
 ## Principios
 
-1. **Primero las portadas.** Cada pantalla le da a la portada más espacio que a cualquier control. Los metadatos quedan en segundo plano hasta que los pedís.
-2. **Proporciones reales.** Una portada nunca se recorta ni se fuerza a una proporción fija. Si no sabemos su proporción, el libro todavía no terminó de agregarse.
-3. **Curar, no medir.** Nada de rachas, metas, porcentajes ni feeds sociales. La biblioteca es una colección para mirar, no un tablero al que rendirle cuentas.
-4. **Agregar rápido.** Buscás por título o ISBN, elegís la edición correcta y listo. Subís tu propia foto solo cuando la búsqueda falla.
-5. **Tus datos son tuyos.** Privados por defecto.
+1. **Registrar tiene que ser rápido.** Buscás por título o ISBN, elegís la edición y listo. Si la búsqueda no la encuentra, subís la imagen de la tapa desde tu disco.
+2. **El estado de lectura es lo que más cambia.** Pasar un libro de `pending` a `reading` o a `finished` es una acción de un clic.
+3. **Es personal.** Cada cuenta es un registro privado. No hay feeds, seguidores, metas ni rachas.
+4. **Las portadas conservan su forma.** Una tapa nunca se recorta ni se fuerza a una proporción fija.
 
 ## Para quién es
 
-- **Principal:** una persona lectora con una colección física y digital que quiere *verla*, y que sabe qué edición tiene en su estante.
-- **Secundario:** otras personas que encuentran Babel y se registran. Cada cuenta es una biblioteca separada y privada.
+- **Principal:** una persona que quiere llevar el registro de los libros que tiene, físicos y digitales, y de lo que va leyendo.
+- **Secundario:** otras personas que encuentran Babel y se registran. Cada cuenta es un registro separado y privado.
 
 ## Qué es un libro
 
@@ -35,12 +36,12 @@ Babel nace como una herramienta personal, pero se despliega públicamente para q
 ## Flujos principales (MVP)
 
 1. **Registrarse / iniciar sesión.** Email y contraseña.
-2. **Ver la biblioteca.** Grilla masonry de portadas, las más recientes primero. Filtros por estado y formato. La grilla se reacomoda con movimiento cuando cambian los filtros.
+2. **Ver el registro.** Las portadas en una grilla masonry, las más recientes primero. Filtros por estado y formato.
 3. **Agregar un libro.**
    1. Escribís un título o un ISBN.
-   2. Babel muestra las ediciones que coinciden, con sus portadas (primero Open Library, Google Books como respaldo).
+   2. Babel muestra las ediciones que encuentra en Open Library, con sus portadas.
    3. Elegís una, ajustás título o autores si hace falta, elegís estado y formato, y guardás.
-   4. Si ninguna edición coincide, o la portada no es la correcta, subís tu propia imagen.
+   4. Si ninguna edición coincide, o la portada no es la correcta, cargás la imagen desde tu disco.
 4. **Abrir un libro.** Ves la portada en grande, con título, autores, estado, formato y fecha de registro. Cambiás el estado con un clic. Editás o borrás.
 
 ## Fuera de alcance (por ahora)
@@ -51,10 +52,10 @@ Cada una puede llegar más adelante como una decisión propia. Ninguna pertenece
 
 ## Candidatas después del MVP
 
-- **Exportar** la biblioteca como JSON o CSV.
-- **Iniciar sesión con Google.**
-- **Compartir públicamente.** Un link público de solo lectura a tu biblioteca encaja con la idea de "colección".
+- **Exportar** el registro como JSON o CSV.
+- **Compartir públicamente.** Un link de solo lectura a tu registro.
 
 ## Preguntas de producto abiertas
 
+- **Fechas de lectura.** Hoy el registro guarda solo el estado actual y la fecha de registro. Para que funcione como diario de lecturas probablemente haga falta guardar cuándo empezaste y terminaste cada libro, y si lo releíste. Queda para decidir antes de implementar el detalle del libro.
 - **Duplicados.** Dos ejemplares del mismo libro (una edición física y una digital) son dos libros distintos. Es la regla más simple, y coincide con "los libros que tenés".
