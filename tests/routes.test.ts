@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { cookiesOf, hasSessionCookie, resetDb, signUp } from "./helpers";
+import { cookiesOf, hasSessionCookie, resetDb, signUp, startApp, stopApp } from "./helpers";
 
 // Needs a production build first: `bun run build` (with DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL set).
 const PORT = 3199;
@@ -15,8 +15,8 @@ const unescape = (v: string) =>
   v.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 /** Submit the real form like a browser without JS: replay its hidden action fields plus ours. */
-async function submitForm(path: string, fields: Record<string, string>, ip: string) {
-  const html = await (await fetch(BASE + path)).text();
+async function submitForm(path: string, fields: Record<string, string>, ip: string, extra: Record<string, string> = {}) {
+  const html = await (await fetch(BASE + path, { headers: extra })).text();
   const form = new FormData();
   for (const m of html.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?\/?>/g)) {
     form.set(unescape(m[1]), unescape(m[2] ?? ""));
@@ -26,7 +26,7 @@ async function submitForm(path: string, fields: Record<string, string>, ip: stri
     method: "POST",
     body: form,
     redirect: "manual",
-    headers: { origin: BASE, "x-forwarded-for": ip },
+    headers: { origin: BASE, "x-real-ip": ip, ...extra },
   });
   return { res, html: res.status === 200 ? await res.text() : "" };
 }
@@ -34,25 +34,10 @@ async function submitForm(path: string, fields: Record<string, string>, ip: stri
 beforeAll(async () => {
   await resetDb();
   cookie = cookiesOf(await signUp("routes@example.com"));
-  server = Bun.spawn(["bun", "--bun", "next", "start", "-p", String(PORT), "-H", "127.0.0.1"], {
-    env: { ...process.env, NODE_ENV: "production" }, // bun test sets "test", which turns off rate limiting and origin checks
-    stdout: "ignore",
-    stderr: "inherit",
-  });
-  for (let i = 0; i < 60; i++) {
-    try {
-      await fetch(BASE + "/");
-      return;
-    } catch {
-      await Bun.sleep(500);
-    }
-  }
-  throw new Error("next start did not come up (did you run `bun run build`?)");
+  server = await startApp(PORT);
 }, 60_000);
 
-afterAll(() => {
-  server?.kill();
-});
+afterAll(() => stopApp(server));
 
 test("GET /library without a session redirects to /sign-in", async () => {
   const res = await get("/library");
@@ -90,8 +75,17 @@ test("a forged session cookie does not open /library", async () => {
   expect(new URL(res.headers.get("location")!, BASE).pathname).toBe("/sign-in");
 });
 
+// Each test uses its own client IP so rate-limit counters (kept in the database) never interfere.
+let ipSeq = 0;
+const uniqueIp = () => `198.18.${Math.floor(Math.random() * 256)}.${++ipSeq % 256}`;
+
+const SESSION_COOKIE_CLEARED = /session_token=;/;
+const wrongSignIn = { email: "routes@example.com", password: "wrong-password" };
+const goodSignIn = { email: "routes@example.com", password: "correct-horse" };
+const redirectPath = (res: Response) => new URL(res.headers.get("location")!, BASE).pathname;
+
 test("sign-in form: wrong password shows the mapped message and keeps the email", async () => {
-  const { res, html } = await submitForm("/sign-in", { email: "routes@example.com", password: "wrong-password" }, "203.0.113.10");
+  const { res, html } = await submitForm("/sign-in", wrongSignIn, uniqueIp());
   expect(res.status).toBe(200);
   expect(hasSessionCookie(res)).toBe(false);
   expect(html).toContain('role="alert"');
@@ -100,31 +94,61 @@ test("sign-in form: wrong password shows the mapped message and keeps the email"
 });
 
 test("sign-in form is rate limited like the HTTP endpoint (3 per 10 s per IP) and recovers after the window", async () => {
-  const ip = "203.0.113.20";
-  const wrong = { email: "routes@example.com", password: "wrong-password" };
+  const ip = uniqueIp();
   for (let i = 0; i < 3; i++) {
-    const { html } = await submitForm("/sign-in", wrong, ip);
+    const { html } = await submitForm("/sign-in", wrongSignIn, ip);
     expect(html).toContain("Invalid email or password.");
   }
   // 4th attempt is throttled even with the CORRECT password: no session, clear message, email kept.
-  const blocked = await submitForm("/sign-in", { email: "routes@example.com", password: "correct-horse" }, ip);
+  const blocked = await submitForm("/sign-in", goodSignIn, ip);
   expect(blocked.res.status).toBe(200);
   expect(hasSessionCookie(blocked.res)).toBe(false);
   expect(blocked.html).toContain("Too many attempts. Try again in a moment.");
   expect(blocked.html).toContain('value="routes@example.com"');
   // Another client IP is not affected.
-  const other = await submitForm("/sign-in", { email: "routes@example.com", password: "correct-horse" }, "203.0.113.21");
+  const other = await submitForm("/sign-in", goodSignIn, uniqueIp());
   expect(other.res.status).toBe(303);
-  // After the window the same IP can sign in again.
-  await Bun.sleep(10_500);
-  const after = await submitForm("/sign-in", { email: "routes@example.com", password: "correct-horse" }, ip);
+  // Recovery without a wall-clock sleep: age this IP's counter past the 10 s window in the database.
+  const { db } = await import("../src/db");
+  const { rateLimit } = await import("../src/db/schema");
+  const { like, sql } = await import("drizzle-orm");
+  await db.update(rateLimit).set({ lastRequest: sql`${rateLimit.lastRequest} - 11000` }).where(like(rateLimit.key, `${ip}|%`));
+  const after = await submitForm("/sign-in", goodSignIn, ip);
   expect(after.res.status).toBe(303);
-  expect(new URL(after.res.headers.get("location")!, BASE).pathname).toBe("/library");
+  expect(redirectPath(after.res)).toBe("/library");
   expect(hasSessionCookie(after.res)).toBe(true);
 }, 30_000);
 
+test("rotating x-forwarded-for does not bypass the limit: the key is the header the proxy sets", async () => {
+  const ip = uniqueIp();
+  for (let i = 0; i < 3; i++) {
+    const { html } = await submitForm("/sign-in", wrongSignIn, ip, { "x-forwarded-for": `192.0.2.${i + 1}` });
+    expect(html).toContain("Invalid email or password.");
+  }
+  const blocked = await submitForm("/sign-in", goodSignIn, ip, { "x-forwarded-for": "192.0.2.99" });
+  expect(blocked.html).toContain("Too many attempts. Try again in a moment.");
+  expect(hasSessionCookie(blocked.res)).toBe(false);
+  // Same on the public HTTP route.
+  const api = await fetch(BASE + "/api/auth/sign-in/email", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "http://localhost:3000", "x-real-ip": ip, "x-forwarded-for": "192.0.2.100" },
+    body: JSON.stringify(goodSignIn),
+  });
+  expect(api.status).toBe(429);
+});
+
+test("the limit survives a server restart (stored in the database)", async () => {
+  const ip = uniqueIp();
+  for (let i = 0; i < 3; i++) await submitForm("/sign-in", wrongSignIn, ip);
+  await stopApp(server);
+  server = await startApp(PORT);
+  const blocked = await submitForm("/sign-in", goodSignIn, ip);
+  expect(blocked.html).toContain("Too many attempts. Try again in a moment.");
+  expect(hasSessionCookie(blocked.res)).toBe(false);
+}, 60_000);
+
 test("sign-up form is rate limited too", async () => {
-  const ip = "203.0.113.30";
+  const ip = uniqueIp();
   for (let i = 0; i < 3; i++) {
     const { html } = await submitForm("/sign-up", { name: "A", email: "routes@example.com", password: "whatever-pass" }, ip);
     expect(html).toContain("already exists");
@@ -134,8 +158,45 @@ test("sign-up form is rate limited too", async () => {
   expect(blocked.res.status).toBe(200);
 });
 
+test("sign-up form success sets the session cookie, redirects to /library and the library shows the email", async () => {
+  const { res } = await submitForm("/sign-up", { name: "Form User", email: "form-up@example.com", password: "correct-horse" }, uniqueIp());
+  expect(res.status).toBe(303);
+  expect(redirectPath(res)).toBe("/library");
+  expect(hasSessionCookie(res)).toBe(true);
+  const page = await fetch(BASE + "/library", { headers: { cookie: cookiesOf(res) } });
+  expect(page.status).toBe(200);
+  expect(await page.text()).toContain("form-up@example.com");
+});
+
+test("sign-out form clears the session cookie, redirects to /sign-in and the old cookie no longer works", async () => {
+  const mine = cookiesOf(await signUp("form-out@example.com"));
+  const { res } = await submitForm("/library", {}, uniqueIp(), { cookie: mine });
+  expect(res.status).toBe(303);
+  expect(redirectPath(res)).toBe("/sign-in");
+  expect(res.headers.getSetCookie().join("\n")).toMatch(SESSION_COOKIE_CLEARED);
+  const after = await fetch(BASE + "/library", { redirect: "manual", headers: { cookie: mine } });
+  expect(after.status).toBe(307);
+  expect(new URL(after.headers.get("location")!, BASE).pathname).toBe("/sign-in");
+});
+
+test("sign-out with an already-invalid session still ends at /sign-in (the proxy answers before the action runs)", async () => {
+  const mine = cookiesOf(await signUp("form-gone@example.com"));
+  const { db } = await import("../src/db");
+  const { session, user } = await import("../src/db/schema");
+  const { eq } = await import("drizzle-orm");
+  // Load the page while the session exists, then drop the session row before submitting the form.
+  const html = await (await fetch(BASE + "/library", { headers: { cookie: mine } })).text();
+  const [owner] = await db.select().from(user).where(eq(user.email, "form-gone@example.com"));
+  await db.delete(session).where(eq(session.userId, owner.id));
+  const form = new FormData();
+  for (const m of html.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?\/?>/g)) form.set(unescape(m[1]), unescape(m[2] ?? ""));
+  const res = await fetch(BASE + "/library", { method: "POST", body: form, redirect: "manual", headers: { origin: BASE, cookie: mine } });
+  expect([303, 307]).toContain(res.status);
+  expect(redirectPath(res)).toBe("/sign-in");
+});
+
 test("sign-up form rejects a blank name on the server and keeps the typed values", async () => {
-  const { res, html } = await submitForm("/sign-up", { name: "   ", email: "blank@example.com", password: "whatever-pass" }, "203.0.113.40");
+  const { res, html } = await submitForm("/sign-up", { name: "   ", email: "blank@example.com", password: "whatever-pass" }, uniqueIp());
   expect(res.status).toBe(200);
   expect(html).toContain("Enter your name.");
   expect(html).toContain('value="blank@example.com"');
@@ -151,7 +212,7 @@ test("GET /library/anything without a session redirects to /sign-in", async () =
 async function evilPost(body: Record<string, unknown>, origin: string) {
   return fetch(BASE + "/api/auth/sign-in/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin, "x-forwarded-for": "203.0.113.50" },
+    headers: { "content-type": "application/json", origin, "x-real-ip": "203.0.113.50" },
     body: JSON.stringify({ email: "routes@example.com", password: "correct-horse", ...body }),
   });
 }

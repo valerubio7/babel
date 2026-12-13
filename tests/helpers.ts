@@ -13,7 +13,7 @@ export const ORIGIN = "http://localhost:3000";
 export async function resetDb() {
   const { db } = await import("../src/db");
   const { sql } = await import("drizzle-orm");
-  await db.execute(sql`TRUNCATE "user" CASCADE`);
+  await db.execute(sql`TRUNCATE "user", "rate_limit" CASCADE`);
   return db;
 }
 
@@ -54,4 +54,28 @@ export async function signUp(email: string, password = "correct-horse", name = "
 export async function getSessionUser(cookie: string) {
   const res = await authFetch("/get-session", { cookie });
   return (await res.json()) as { user: { email: string; name: string } } | null;
+}
+
+/** Start `next start` (needs `bun run build`) like production: bun test sets NODE_ENV=test, which turns off rate limiting and origin checks. */
+export async function startApp(port: number, env: Record<string, string> = {}) {
+  const proc = Bun.spawn(["bun", "--bun", "next", "start", "-p", String(port), "-H", "127.0.0.1"], {
+    env: { ...process.env, NODE_ENV: "production", ...env },
+    stdout: "ignore",
+    stderr: "inherit",
+  });
+  for (let i = 0; i < 60; i++) {
+    try {
+      await fetch(`http://127.0.0.1:${port}/`);
+      return proc;
+    } catch {
+      await Bun.sleep(500);
+    }
+  }
+  proc.kill();
+  throw new Error("next start did not come up (did you run `bun run build`?)");
+}
+
+export async function stopApp(proc: ReturnType<typeof Bun.spawn> | undefined) {
+  proc?.kill();
+  await proc?.exited; // the port must be free before the next server starts
 }

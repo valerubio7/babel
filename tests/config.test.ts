@@ -1,0 +1,42 @@
+import { expect, test } from "bun:test";
+
+// src/lib/auth.ts validates its env when imported, so each case imports it in a fresh process.
+async function loadAuth(env: Record<string, string>) {
+  const proc = Bun.spawn(["bun", "--bun", "-e", 'await import("./src/lib/auth")'], {
+    env: {
+      PATH: process.env.PATH!,
+      DATABASE_URL: process.env.DATABASE_URL!,
+      BETTER_AUTH_SECRET: "test-secret-only-for-bun-test-0123456789",
+      ...env,
+    },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [exitCode, stderr] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
+  return { exitCode, stderr };
+}
+
+import "./helpers"; // sets DATABASE_URL to the test database
+
+test("BETTER_AUTH_URL unset fails at startup with a clear message, in any environment", async () => {
+  for (const NODE_ENV of ["development", "production"]) {
+    const r = await loadAuth({ NODE_ENV });
+    expect(r.exitCode).not.toBe(0);
+    expect(r.stderr).toContain("BETTER_AUTH_URL is not set");
+  }
+});
+
+test("in production an http BETTER_AUTH_URL is rejected unless the host is localhost or 127.0.0.1", async () => {
+  const bad = await loadAuth({ NODE_ENV: "production", BETTER_AUTH_URL: "http://babel.example.com" });
+  expect(bad.exitCode).not.toBe(0);
+  expect(bad.stderr).toContain("BETTER_AUTH_URL must be https");
+  for (const url of ["https://babel.example.com", "http://127.0.0.1:3199", "http://localhost:3000"]) {
+    const ok = await loadAuth({ NODE_ENV: "production", BETTER_AUTH_URL: url });
+    expect(ok.exitCode).toBe(0);
+  }
+});
+
+test("outside production an http BETTER_AUTH_URL is fine", async () => {
+  const r = await loadAuth({ NODE_ENV: "development", BETTER_AUTH_URL: "http://babel.example.com" });
+  expect(r.exitCode).toBe(0);
+});

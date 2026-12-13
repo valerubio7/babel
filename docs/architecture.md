@@ -151,9 +151,22 @@ BETTER_AUTH_URL=         # URL pública de la app (http://localhost:3000 en desa
 COVERS_DIR=              # carpeta de portadas (todavía no se usa); en Dokploy, un volumen montado
 ```
 
-Sin `BETTER_AUTH_SECRET` o `DATABASE_URL`, `bun run build` falla; con un build ya hecho, `bun run start` arranca pero todas las requests devuelven 500. En producción `BETTER_AUTH_URL` debe ser `https://...` para que la cookie de sesión sea `Secure`.
+Sin `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` o `DATABASE_URL`, `bun run build` falla; con un build ya hecho, `bun run start` arranca pero todas las requests devuelven 500. `BETTER_AUTH_URL` es obligatoria y en producción debe ser `https://...` (se acepta `http` solo para `localhost` y `127.0.0.1`, p. ej. `next start` local), para que la cookie de sesión sea `Secure`. La app nunca arma su URL base desde el header `Host`.
 
-El rate limit de Better Auth (3 intentos por 10 s en sign-in/sign-up, solo activo con `NODE_ENV=production`) cuenta por IP desde `x-forwarded-for`, que Traefik (Dokploy) pone en cada request. Los formularios pasan por `auth.handler` en vez de `auth.api.*` justamente para quedar dentro de ese límite. Sin ese header (por ejemplo, un `next start` local sin proxy) todos comparten un único contador por ruta.
+El rate limit de Better Auth (3 intentos por 10 s en sign-in/sign-up, solo activo con `NODE_ENV=production`) guarda sus contadores en Postgres (tabla `rate_limit`), así que sobreviven a reinicios y redeploys. La clave es la IP del cliente leída de **`x-real-ip`** (`CLIENT_IP_HEADER` en `src/lib/auth.ts`), la misma para `/api/auth/*` y para los formularios, que pasan por `auth.handler` en vez de `auth.api.*` justamente para quedar dentro del límite. Se eligió `x-real-ip` y no `x-forwarded-for` porque este último lo puede extender el cliente; `x-real-ip` lo fija el proxy y pisa el valor que mande el cliente. Si falta ese header en producción, el límite cae en un único contador compartido y la app lo registra con `console.error` (una vez por proceso).
+
+### Chequeo de deploy: proxy
+
+La app asume **exactamente un proxy inverso** (Traefik de Dokploy) delante, y que ese proxy pone `x-real-ip` y no confía en headers `X-Forwarded-*`/`X-Real-Ip` que traiga el cliente (comportamiento por defecto de Traefik, sin `forwardedHeaders.trustedIPs`). Después de cada cambio de proxy o de deploy inicial:
+
+1. Mandar `curl -H 'X-Real-Ip: 1.2.3.4' https://<dominio>/api/auth/get-session` y comprobar en la tabla `rate_limit` (o repitiendo 4 intentos de login) que la clave usa la IP real y no `1.2.3.4`.
+2. Si el log muestra `No x-real-ip header...`, la app está recibiendo tráfico sin pasar por el proxy: corregir antes de abrir al público.
+
+No se pudo verificar el comportamiento de Traefik desde este entorno; el chequeo es la forma de confirmarlo en el servidor.
+
+## Riesgos aceptados
+
+- **Enumeración de emails en sign-up:** el registro revela si un email ya tiene cuenta (`USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`). Se mitiga con el rate limit por IP. Se revisa cuando exista verificación de email.
 
 ## Deploy en Dokploy
 
