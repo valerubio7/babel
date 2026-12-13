@@ -45,12 +45,13 @@ test("GET /library without a session redirects to /sign-in", async () => {
   expect(new URL(res.headers.get("location")!, BASE).pathname).toBe("/sign-in");
 });
 
-test("GET /library with a valid session returns 200 and shows the user's email", async () => {
+test("GET /library with a valid session returns 200 and renders the library (empty for a new account)", async () => {
   const res = await get("/library", true);
   expect(res.status).toBe(200);
   const html = await res.text();
   expect(html).toContain("Your library");
-  expect(html).toContain("routes@example.com");
+  expect(html).toContain("Your library is empty");
+  expect(html).toContain("Sign out");
 });
 
 test("GET /sign-in and /sign-up with a valid session redirect to /library", async () => {
@@ -158,14 +159,14 @@ test("sign-up form is rate limited too", async () => {
   expect(blocked.res.status).toBe(200);
 });
 
-test("sign-up form success sets the session cookie, redirects to /library and the library shows the email", async () => {
+test("sign-up form success sets the session cookie, redirects to /library and the library renders", async () => {
   const { res } = await submitForm("/sign-up", { name: "Form User", email: "form-up@example.com", password: "correct-horse" }, uniqueIp());
   expect(res.status).toBe(303);
   expect(redirectPath(res)).toBe("/library");
   expect(hasSessionCookie(res)).toBe(true);
   const page = await fetch(BASE + "/library", { headers: { cookie: cookiesOf(res) } });
   expect(page.status).toBe(200);
-  expect(await page.text()).toContain("form-up@example.com");
+  expect(await page.text()).toContain("Your library is empty");
 });
 
 test("sign-out form clears the session cookie, redirects to /sign-in and the old cookie no longer works", async () => {
