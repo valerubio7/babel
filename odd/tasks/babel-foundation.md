@@ -23,6 +23,7 @@ Branch: `feat/foundation`. Delivery strategy: `ask-on-risk`. Forecast: ~400 auth
 - [x] T3 — S3, S6, S7(scaffold) — Next.js scaffold, Drizzle schema, builds and lints — worker — commit: see L7
 - [x] T4 — S1, S5, S8 — rewrite docs/product.md and docs/architecture.md for the new framing, Dokploy, disk storage, Open Library only — inline — commit: see L9
 - [x] T5 — S1, S6, S9 — switch to Bun, delete AGENTS.md, remove the tagline from README/app — worker — commit: see L10
+- [x] T6 — S1–S3 — 3 more visual directions (04–06) in `design/library/` reflecting the personal-log framing — worker — commit: see L12
 
 ## Log
 
@@ -40,3 +41,5 @@ Branch: `feat/foundation`. Delivery strategy: `ask-on-risk`. Forecast: ~400 auth
 - sobre la arquitectura: se va  a desplegar en dokploy en un servidor local, no se va a usar cloudflare r2, sino el disco, ademas solo buscqueda con open librery y la opcionde cargar la imagen del disco"
 - **L9** (T4 evidence): `docs/product.md` reframed as a personal log of books and readings (masonry = presentation); tagline removed. `docs/architecture.md`: Bun runtime, Dokploy on own server, covers on disk (`COVERS_DIR` volume, served by an owner-checked route handler), Open Library only, upload from disk; R2, Neon, Vercel and Google Books removed. New open question: reading dates (start/finish/re-read) for the "diary" framing. `design/library/design.json` brief updated.
 - **L10** (T5 evidence): Bun as package manager and runtime (`bun.lock`, scripts via `bun --bun`), `package-lock.json` removed. AGENTS.md deleted; `next.config.ts` sets `agentRules: false` and `experimental.agentUpgrade: false`, and a 25 s `bun run dev` no longer re-creates it. Tagline replaced by "A personal log of the books you own and read." in page/layout and the Spanish equivalent in README. Parent reran: lint 0, build 0 (Bun runtime), tsc 0. Not run: `bun run start`, migration against a real database.
+- **L11** (user, verbatim): "agrega mas direcciones visuales". Keep 01–03 untouched; add 04–06 that differ in structure from them and from each other.
+- **L12** (T6 evidence): added `04-journal.html` (Journal: dated log + covers, cross-highlight), `05-by-status.html` (By status: Reading band, then Pending and Finished masonries), `06-wall-and-panel.html` (Wall + detail: dense wall, status strip, detail dialog with status control). Only product fields used. Worker: script syntax checks, no external URLs, headless shots at 1440/390 plus panel-open, empty and highlight variants; parent reviewed the 1440 shots. Not run: real click/keyboard interaction.
