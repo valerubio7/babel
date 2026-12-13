@@ -123,3 +123,12 @@ h3 {
     border-color: var(--color-accent);
   }
 }
+
+/* Sign-in and sign-up: the "Ex libris" kicker with its rule, and the quiet inline link. */
+@utility auth-kicker {
+  @apply flex items-center gap-s4 font-sans text-label font-semibold uppercase tracking-[0.2em] text-accent after:h-px after:flex-1 after:bg-line;
+}
+
+@utility auth-link {
+  @apply inline-block py-s3 font-semibold text-ink underline decoration-[1.5px] underline-offset-4 hover:text-accent;
+}

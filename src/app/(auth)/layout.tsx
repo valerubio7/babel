@@ -5,5 +5,5 @@ export const instant = false; // per-request session read, as in (app)/layout.ts
 
 export default async function AuthLayout({ children }: LayoutProps<"/">) {
   if (await getSession()) redirect("/library");
-  return <main className="mx-auto w-full max-w-md px-s5 py-s7">{children}</main>;
+  return <main className="min-h-dvh w-full">{children}</main>;
 }

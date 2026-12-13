@@ -41,3 +41,15 @@ test("the built CSS carries the accent token", async () => {
   const css = await (await fetch(BASE + href!)).text();
   expect(css.includes("--color-accent:#7b1e2d")).toBe(true); // boolean: a failure must not print the whole stylesheet
 });
+
+test("/sign-in and /sign-up show the Babel lockup with its accessible name", async () => {
+  for (const path of ["/sign-in", "/sign-up"]) {
+    expect(await (await fetch(BASE + path)).text()).toMatch(LOCKUP);
+  }
+});
+
+test("/sign-in carries Borges' sentence as a Spanish quote with its attribution", async () => {
+  const html = await (await fetch(BASE + "/sign-in")).text();
+  expect(html).toMatch(/<blockquote[^>]*lang="es"[^>]*>[^<]*se compone de un número indefinido/);
+  expect(html).toContain("Jorge Luis Borges");
+});
