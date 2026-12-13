@@ -9,7 +9,6 @@ import { StatusIcon } from "./StatusIcon";
 import { useFilters } from "./use-filters";
 
 const FIRST_ROW = 6; // eager images for roughly the first row at desktop widths
-const PRIMARY = "inline-flex min-h-11 items-center gap-s2 rounded-pill bg-ink px-s5 text-meta font-semibold leading-none text-paper hover:bg-ink-hover";
 const SEC_HEAD = "mb-s5 flex items-baseline gap-s3";
 
 const Count = ({ n }: { n: number }) => <span className="tabular-nums text-muted">{n}</span>;
@@ -23,7 +22,7 @@ export function Library({ books }: { books: LibraryBook[] }) {
         <h1 className="mb-s5 font-serif text-title max-[760px]:text-title-sm">Your library</h1>
         <div className="py-s8 text-center">
           <p className="mb-s4 font-serif text-empty">Your library is empty</p>
-          <Link href="/library/new" className={PRIMARY}>
+          <Link href="/library/new" className="btn-primary">
             <span aria-hidden="true">+</span> Add book
           </Link>
         </div>
@@ -71,7 +70,7 @@ export function Library({ books }: { books: LibraryBook[] }) {
             ...(["physical", "digital"] as const).map((f) => ({ value: f, label: FORMAT_LABEL[f], count: counts.format[f] })),
           ]}
         />
-        <div className="ml-auto flex items-center gap-s4 text-meta text-muted max-[760px]:ml-0 max-[760px]:pt-s2">
+        <div className="ml-auto flex items-center gap-s4 font-sans text-meta text-muted max-[760px]:ml-0 max-[760px]:pt-s2">
           <p aria-live="polite">{summary(shown.length, books.length)}</p>
           <span aria-hidden="true" className="h-4 w-px bg-line" />
           <p>Sorted by date added</p>
@@ -84,7 +83,7 @@ export function Library({ books }: { books: LibraryBook[] }) {
             <h2 id="now-h" className="font-serif text-section max-[760px]:text-section-sm">
               Reading · <Count n={reading.length} />
             </h2>
-            <p className="text-meta text-muted">In your hands right now</p>
+            <p className="font-sans text-meta text-muted">In your hands right now</p>
           </div>
           <ul className="-mx-s2 flex snap-x snap-proximity gap-s7 overflow-x-auto px-s2 pt-s2 pb-s4 max-[760px]:-mx-s5 max-[760px]:scroll-pl-s5 max-[760px]:gap-s5 max-[760px]:px-s5">
             {reading.map((b) => (
@@ -102,7 +101,7 @@ export function Library({ books }: { books: LibraryBook[] }) {
             <h2 id="lib-h" className="font-serif text-section max-[760px]:text-section-sm">
               Library · <Count n={rest.length} />
             </h2>
-            <p className="text-meta text-muted">Newest first</p>
+            <p className="font-sans text-meta text-muted">Newest first</p>
           </div>
           <Masonry items={rest} renderItem={(b, i) => <BookCard book={b} eager={i < FIRST_ROW} />} />
         </section>
@@ -114,7 +113,7 @@ export function Library({ books }: { books: LibraryBook[] }) {
           <button
             type="button"
             onClick={clear}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-pill border border-ink px-s5 text-meta font-semibold leading-none"
+            className="btn-ghost"
           >
             Clear filters
           </button>

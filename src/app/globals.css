@@ -1,25 +1,28 @@
 @import "tailwindcss";
 
-/* Single source of truth for the design system. Mirrors design/library/07-gallery-reading.html. */
+/* Single source of truth for the design system. Mirrors design/brand/01-ex-libris.html (Ex libris). */
 @theme {
-  --color-paper: #f4f1ea;
-  --color-surface: #fbf9f4;
-  --color-band: #ebe5d6;
-  --color-ink: #1d1b18;
-  --color-ink-hover: #3a362f;
-  --color-muted: #5f584e;
-  --color-line: #d9d3c6;
+  --color-paper: #f3eee2;
+  --color-surface: #fbf8f1;
+  --color-band: #ebe3d0;
+  --color-ink: #1b1714;
+  --color-ink-hover: #3a342d;
+  --color-muted: #5a5247;
+  --color-line: #d2c8b2;
+  --color-accent: #7b1e2d;
+  --color-accent-hover: #5c1421;
+  --color-on-accent: #fbf8f1;
+  --color-accent-on-ink: #d89aa4;
+  --color-success: #2f5f3f;
 
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
-  --text-wordmark: 30px;
-  --text-wordmark--line-height: 1;
-  --text-wordmark--letter-spacing: -0.01em;
-  --text-title: 46px;
-  --text-title--line-height: 1.05;
-  --text-title--letter-spacing: -0.02em;
+  --text-title: 56px;
+  --text-title--line-height: 1.04;
+  --text-title--letter-spacing: -0.015em;
   --text-title-sm: 34px;
+  --text-title-sm--line-height: 1.12;
   --text-section: 28px;
   --text-section--line-height: 1.1;
   --text-section--letter-spacing: -0.01em;
@@ -29,8 +32,8 @@
   --text-hero: 20px;
   --text-caption-title: 17px;
   --text-caption-title--line-height: 1.25;
-  --text-body: 15px;
-  --text-body--line-height: 1.5;
+  --text-body: 17px;
+  --text-body--line-height: 1.55;
   --text-meta: 14px;
   --text-caption: 13px;
   --text-label: 12px;
@@ -46,7 +49,8 @@
   --spacing-s8: 64px;
 
   --radius-pill: 999px;
-  --radius-band: 6px;
+  --radius-control: 2px;
+  --radius-band: 2px;
   --radius-cover: 2px 3px 3px 2px;
 
   --shadow-cover-edge: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
@@ -58,13 +62,64 @@
   --ease-layout: cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
+/* Headings are serif at weight 500; the sans is only for small labels and buttons. */
 body {
   background: var(--color-paper);
   color: var(--color-ink);
-  font: var(--text-body) / 1.5 var(--font-sans);
+  font: var(--text-body) / var(--text-body--line-height) var(--font-serif);
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+/* Buttons: sans, uppercase, tracked, square corners (design/system.md "Buttons"). */
+@utility btn-primary {
+  display: inline-flex;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-s2);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  padding-inline: var(--spacing-s5);
+  color: var(--color-on-accent);
+  font: 600 var(--text-meta) / 1 var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color var(--duration-hover) var(--ease-hover);
+  &:hover {
+    background: var(--color-accent-hover);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@utility btn-ghost {
+  display: inline-flex;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  padding-inline: var(--spacing-s5);
+  font: 600 var(--text-meta) / 1 var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  &:hover {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+  }
 }

@@ -39,8 +39,8 @@ export function ReadingCard({ book }: { book: LibraryBook }) {
       <Cover book={book} eager />
       <span className="block pt-s3">
         <span className="block font-serif text-hero leading-[1.25]">{book.title}</span>
-        <span className="mt-0.5 block text-meta text-muted">{authorLine(book.authors)}</span>
-        <span className="mt-s2 block text-label uppercase tracking-[.06em] text-muted">{FORMAT_LABEL[book.format]}</span>
+        <span className="mt-0.5 block font-sans text-meta text-muted">{authorLine(book.authors)}</span>
+        <span className="mt-s2 block font-sans text-label uppercase tracking-[.06em] text-muted">{FORMAT_LABEL[book.format]}</span>
       </span>
     </Link>
   );
@@ -53,7 +53,7 @@ export function BookCard({ book, eager }: { book: LibraryBook; eager: boolean })
       <Cover book={book} eager={eager} />
       <span className="block pt-s3">
         <span className="line-clamp-2 block font-serif text-caption-title">{book.title}</span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-muted">
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 font-sans text-caption text-muted">
           <StatusIcon status={book.status} size={12} />
           <span className="min-w-0 truncate">{authorLine(book.authors)}</span>
           {book.format === "digital" && (

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "01-ex-libris.html",
+  "handoffs": {
+    "01-ex-libris.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-13T15:42:47.865Z",
+      "startedAt": "2026-12-13T15:43:06.234Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/brand-and-screens.md",
+      "note": "T4 brand foundation in progress (tokens, seal, wordmark, header, library)."
+    }
+  }
+}

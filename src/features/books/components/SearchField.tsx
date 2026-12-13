@@ -27,7 +27,7 @@ export function SearchField() {
           setText(e.target.value);
           update({ q: e.target.value }, "replace");
         }}
-        className="min-h-11 w-full rounded-pill border border-line bg-surface px-s5 py-s3 text-ink placeholder:text-muted"
+        className="min-h-11 w-full rounded-control border border-line bg-surface px-s5 py-s3 text-ink placeholder:text-muted"
       />
     </div>
   );

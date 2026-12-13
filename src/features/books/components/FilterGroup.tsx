@@ -34,7 +34,7 @@ export function FilterGroup<V extends string>({
 
   return (
     <div role="group" aria-label={label} className="flex min-w-0 items-center gap-s3 max-[760px]:flex-col max-[760px]:items-stretch max-[760px]:gap-s1">
-      <span aria-hidden="true" className="text-label uppercase tracking-[.12em] text-muted">
+      <span aria-hidden="true" className="font-sans text-label font-semibold uppercase tracking-[.16em] text-muted">
         {caption}
       </span>
       <div
@@ -48,7 +48,7 @@ export function FilterGroup<V extends string>({
             type="button"
             aria-pressed={o.value === value}
             onClick={() => onChange(o.value)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-s2 whitespace-nowrap rounded-pill px-s4 text-meta text-muted hover:text-ink focus-visible:outline-offset-1 aria-pressed:bg-ink aria-pressed:text-paper"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-s2 whitespace-nowrap rounded-pill font-sans px-s4 text-meta text-muted hover:text-ink focus-visible:outline-offset-1 aria-pressed:bg-ink aria-pressed:text-paper"
           >
             {o.icon}
             {o.label}

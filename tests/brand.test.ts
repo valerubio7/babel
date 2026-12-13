@@ -1,0 +1,43 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { cookiesOf, resetDb, signUp, startApp, stopApp } from "./helpers";
+
+// Needs a production build first: `bun run build`.
+const PORT = 3199;
+const BASE = `http://127.0.0.1:${PORT}`;
+let server: ReturnType<typeof Bun.spawn>;
+let cookie = "";
+
+const LOCKUP = /<svg[^>]*(?:role="img"[^>]*aria-label="Babel"|aria-label="Babel"[^>]*role="img")/;
+
+beforeAll(async () => {
+  await resetDb();
+  cookie = cookiesOf(await signUp("brand@example.com"));
+  server = await startApp(PORT);
+}, 60_000);
+
+afterAll(() => stopApp(server));
+
+test("the public home shows the Babel lockup with its accessible name", async () => {
+  const html = await (await fetch(BASE + "/")).text();
+  expect(html).toMatch(LOCKUP);
+});
+
+test("the library header shows the Babel lockup, linking to /library", async () => {
+  const html = await (await fetch(BASE + "/library", { headers: { cookie } })).text();
+  expect(html).toMatch(/<a[^>]*href="\/library"[^>]*>\s*<svg[^>]*aria-label="Babel"/);
+});
+
+test("/icon.svg is served as an SVG", async () => {
+  const res = await fetch(BASE + "/icon.svg");
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toContain("image/svg+xml");
+  expect(await res.text()).toContain("<svg");
+});
+
+test("the built CSS carries the accent token", async () => {
+  const html = await (await fetch(BASE + "/")).text();
+  const href = html.match(/href="([^"]+\.css[^"]*)"/)?.[1];
+  expect(href).toBeDefined();
+  const css = await (await fetch(BASE + href!)).text();
+  expect(css.includes("--color-accent:#7b1e2d")).toBe(true); // boolean: a failure must not print the whole stylesheet
+});

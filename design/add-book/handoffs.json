@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "03-single-card.html",
+  "handoffs": {
+    "03-single-card.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-13T15:42:47.865Z",
+      "startedAt": null,
+      "implementedAt": null,
+      "feature": "odd/tasks/brand-and-screens.md"
+    }
+  }
+}
