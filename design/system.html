@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babel — Design system</title>
+<style>
+:root{--paper:#f4f1ea;--surface:#fbf9f4;--band:#ebe5d6;--ink:#1d1b18;--ink-hover:#3a362f;--muted:#5f584e;--line:#d9d3c6;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+--shadow-edge:inset 0 0 0 1px rgba(0,0,0,.08);--shadow-hover:inset 0 0 0 1px rgba(0,0,0,.08),0 14px 24px -14px rgba(40,30,10,.45);
+--d-hover:.25s;--d-layout:.5s;--e-hover:ease;--e-layout:cubic-bezier(.2,.75,.2,1)}
+*{box-sizing:border-box}
+body{margin:0 auto;width:1440px;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+main{padding:var(--s7) var(--s8) var(--s8)}
+h1{font:400 46px/1.05 var(--serif);letter-spacing:-.02em;margin:0 0 var(--s2)}
+h2{font:400 28px/1.1 var(--serif);letter-spacing:-.01em;margin:var(--s8) 0 var(--s5);padding-top:var(--s5);border-top:1px solid var(--line)}
+h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:400;margin:var(--s5) 0 var(--s3)}
+.lead{color:var(--muted);margin:0}
+code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.swatches{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s4)}
+.sw{display:flex;flex-direction:column;gap:var(--s1);font-size:13px}.sw i{height:88px;border-radius:6px;border:1px solid var(--line)}.sw b{font-weight:600}.sw span{color:var(--muted)}
+.trow,.srow{display:grid;grid-template-columns:200px 60px 1fr;align-items:center;gap:var(--s4);padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.px{color:var(--muted);font-size:13px}.srow i{display:block;height:12px;background:var(--ink);border-radius:2px}
+.fonts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5)}.fonts div{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:var(--s5)}.fonts p{margin:0 0 var(--s2)}
+.row{display:flex;gap:var(--s6);flex-wrap:wrap;align-items:flex-end}
+.tile{display:flex;flex-direction:column;gap:var(--s2);font-size:13px;color:var(--muted)}.tile .box{width:140px;height:96px;background:var(--surface);border:1px solid var(--line)}
+.shadowbox{width:150px;height:200px;background:var(--surface)}
+.demo{display:flex;gap:var(--s7);align-items:flex-start}
+.cover{position:relative;container-type:inline-size;display:flex;flex-direction:column;padding:9%;color:var(--fg);overflow:hidden;overflow-wrap:break-word;border-radius:2px 3px 3px 2px;background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,0) 3.5%,rgba(255,255,255,.07) 4.5%,rgba(255,255,255,0) 7.5%),var(--bg);box-shadow:var(--shadow-edge);transition:transform var(--d-hover) var(--e-hover),box-shadow var(--d-hover) var(--e-hover)}
+.lift:hover .cover{transform:translateY(-4px);box-shadow:var(--shadow-hover)}
+.cover .ct{font-family:var(--serif);font-size:12cqi;line-height:1.04;letter-spacing:-.01em;text-wrap:balance}.cover .ca{font-size:4.6cqi;letter-spacing:.14em;text-transform:uppercase}
+.v0{justify-content:space-between}.v1{justify-content:center;align-items:center;text-align:center;gap:7cqi}.v1 .ct{font-style:italic;padding:6cqi 0;border-block:1px solid currentColor}
+.cap{padding-top:var(--s3)}.cap p{margin:0}.cap .t{font:17px/1.25 var(--serif)}.cap .a{font-size:13px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px}
+.tag{font-size:11px;line-height:1;letter-spacing:.04em;padding:3px 6px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.lift{display:block;width:150px;color:inherit;text-decoration:none}
+.ico{flex:none;display:block}
+.slide{width:420px;height:56px;background:var(--band);border-radius:999px;position:relative;overflow:hidden}
+.slide i{position:absolute;top:8px;left:8px;width:40px;height:40px;border-radius:50%;background:var(--ink);animation:slide 2.4s var(--e-layout) infinite alternate}
+@keyframes slide{to{transform:translateX(364px)}}
+@media (prefers-reduced-motion:reduce){.slide i{animation:none}.cover{transition:none}}
+.top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--s6);padding:var(--s5) var(--s6);border:1px solid var(--line);border-radius:6px}
+.wordmark{font:italic 30px/1 var(--serif);letter-spacing:-.01em}
+.search{justify-self:center;width:440px}.search input{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:var(--s3) var(--s5)}.search input::placeholder{color:var(--muted)}
+.btn{text-decoration:none;font:600 14px/1 var(--sans);border:0;border-radius:999px;padding:0 var(--s5);cursor:pointer;display:inline-flex;align-items:center;gap:var(--s2);min-height:44px}
+.btn-primary{background:var(--ink);color:var(--paper)}.btn-primary:hover{background:var(--ink-hover)}.btn-ghost{background:none;color:var(--ink);border:1px solid var(--ink)}
+.toolbar{display:flex;align-items:center;gap:var(--s3) var(--s6);padding:var(--s3) 0;border-block:1px solid var(--line)}
+.group{display:flex;align-items:center;gap:var(--s3)}.group-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;gap:var(--s1);padding:var(--s1);background:var(--band);border-radius:999px}
+.chip{font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:var(--s2);background:none;border:0;color:var(--muted);padding:0 var(--s4);min-height:44px;cursor:pointer;border-radius:999px}
+.chip:hover{color:var(--ink)}.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper)}.chip:focus-visible{outline-offset:1px}.chip .n{font-size:12px;font-variant-numeric:tabular-nums;opacity:.8}
+.band{background:var(--band);border-radius:6px;padding:var(--s6) var(--s6) var(--s5)}
+.sec-head{display:flex;align-items:baseline;gap:var(--s3);margin:0 0 var(--s5)}.sec-head h4{font:400 28px/1.1 var(--serif);letter-spacing:-.01em;margin:0}.sec-head h4 span{color:var(--muted)}.sec-head p{margin:0;color:var(--muted);font-size:14px}
+.band .cap .t{font-size:20px}.band .cap .a{font-size:14px}.band .cap .fmt{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:var(--s2)}
+.band-list{display:flex;gap:var(--s7)}
+.status{display:flex;gap:var(--s7)}.status div{display:flex;align-items:center;gap:var(--s2)}
+.empty{text-align:center;padding:var(--s7) 0;background:var(--surface);border:1px solid var(--line);border-radius:6px}.empty p{font:22px/1.3 var(--serif);margin:0 0 var(--s4)}
+</style></head>
+<body><main>
+<h1>Babel design system</h1>
+<p class="lead">Tokens from <code>src/app/globals.css</code>; components from <code>design/library/07-gallery-reading.html</code>. No dark mode.</p>
+
+<h2>Colors</h2><div class="swatches"><div class="sw"><i style="background:var(--paper)"></i><b>--color-paper</b><span>#f4f1ea</span></div><div class="sw"><i style="background:var(--surface)"></i><b>--color-surface</b><span>#fbf9f4</span></div><div class="sw"><i style="background:var(--band)"></i><b>--color-band</b><span>#ebe5d6</span></div><div class="sw"><i style="background:var(--ink)"></i><b>--color-ink</b><span>#1d1b18</span></div><div class="sw"><i style="background:var(--ink-hover)"></i><b>--color-ink-hover</b><span>#3a362f</span></div><div class="sw"><i style="background:var(--muted)"></i><b>--color-muted</b><span>#5f584e</span></div><div class="sw"><i style="background:var(--line)"></i><b>--color-line</b><span>#d9d3c6</span></div></div>
+
+<h2>Typography</h2>
+<div class="fonts"><div><h3 style="margin-top:0">--font-serif</h3><p style="font:italic 30px/1 var(--serif)">Babel</p><p class="px">Iowan Old Style, Palatino Linotype, Palatino, Book Antiqua, Georgia, serif</p></div>
+<div><h3 style="margin-top:0">--font-sans</h3><p style="font:15px/1.5 var(--sans)">A personal log of the books you own and read.</p><p class="px">system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, sans-serif</p></div></div>
+<h3>Type scale</h3><div class="trow"><code>--text-wordmark</code><span class="px">30px</span><span style="font-family:var(--serif);font-size:30px;font-style:italic;line-height:1.2">Babel</span></div><div class="trow"><code>--text-title</code><span class="px">46px</span><span style="font-family:var(--serif);font-size:46px;line-height:1.2">Your library</span></div><div class="trow"><code>--text-section</code><span class="px">28px</span><span style="font-family:var(--serif);font-size:28px;line-height:1.2">Reading · 3</span></div><div class="trow"><code>--text-empty</code><span class="px">22px</span><span style="font-family:var(--serif);font-size:22px;line-height:1.2">No books match these filters.</span></div><div class="trow"><code>--text-hero</code><span class="px">20px</span><span style="font-family:var(--serif);font-size:20px;line-height:1.2">Nuestra parte de noche</span></div><div class="trow"><code>--text-caption-title</code><span class="px">17px</span><span style="font-family:var(--serif);font-size:17px;line-height:1.2">The Left Hand of Darkness</span></div><div class="trow"><code>--text-body</code><span class="px">15px</span><span style="font-family:var(--sans);font-size:15px;line-height:1.2">A personal log of the books you own and read.</span></div><div class="trow"><code>--text-meta</code><span class="px">14px</span><span style="font-family:var(--sans);font-size:14px;line-height:1.2">Sorted by date added</span></div><div class="trow"><code>--text-caption</code><span class="px">13px</span><span style="font-family:var(--sans);font-size:13px;line-height:1.2">Ursula K. Le Guin</span></div><div class="trow"><code>--text-label</code><span class="px">12px</span><span style="font-family:var(--sans);font-size:12px;text-transform:uppercase;letter-spacing:.12em;line-height:1.2">Status</span></div><div class="trow"><code>--text-tag</code><span class="px">11px</span><span style="font-family:var(--sans);font-size:11px;line-height:1.2">Digital</span></div>
+
+<h2>Spacing</h2><div class="srow"><code>--spacing-s1</code><span class="px">4px</span><i style="width:4px"></i></div><div class="srow"><code>--spacing-s2</code><span class="px">8px</span><i style="width:8px"></i></div><div class="srow"><code>--spacing-s3</code><span class="px">12px</span><i style="width:12px"></i></div><div class="srow"><code>--spacing-s4</code><span class="px">16px</span><i style="width:16px"></i></div><div class="srow"><code>--spacing-s5</code><span class="px">24px</span><i style="width:24px"></i></div><div class="srow"><code>--spacing-s6</code><span class="px">32px</span><i style="width:32px"></i></div><div class="srow"><code>--spacing-s7</code><span class="px">48px</span><i style="width:48px"></i></div><div class="srow"><code>--spacing-s8</code><span class="px">64px</span><i style="width:64px"></i></div>
+
+<h2>Radius</h2>
+<div class="row">
+<div class="tile"><div class="box" style="border-radius:999px"></div><code>--radius-pill</code>999px</div>
+<div class="tile"><div class="box" style="border-radius:6px;background:var(--band)"></div><code>--radius-band</code>6px</div>
+<div class="tile"><div class="box" style="width:96px;height:140px;border-radius:2px 3px 3px 2px"></div><code>--radius-cover</code>2px 3px 3px 2px</div></div>
+
+<h2>Shadows</h2>
+<div class="row">
+<div class="tile"><div class="shadowbox" style="box-shadow:var(--shadow-edge)"></div><code>--shadow-cover-edge</code></div>
+<div class="tile"><div class="shadowbox" style="box-shadow:var(--shadow-hover)"></div><code>--shadow-cover-hover</code></div></div>
+
+<h2>Motion</h2>
+<div class="demo">
+<div><h3 style="margin-top:0">Hover lift · 0.25s ease</h3><a class="lift" href="#motion" id="motion" aria-label="Demo cover"><div class="cover v0" style="--bg:#9fb7b0;--fg:#1d2a2a;width:150px;aspect-ratio:1000/1500"><span class="ct">Piranesi</span><span class="ca">Susanna Clarke</span></div></a></div>
+<div><h3 style="margin-top:0">Layout move · 0.5s cubic-bezier(.2,.75,.2,1)</h3><div class="slide"><i></i></div><p class="px">Loops; stops under prefers-reduced-motion: reduce.</p></div>
+</div>
+
+<h2>Components</h2>
+<h3>Header</h3>
+<div class="top"><span class="wordmark">Babel</span><div class="search"><input type="search" placeholder="Search titles and authors" aria-label="Search titles and authors"></div><a class="btn btn-primary" href="#">Add book</a></div>
+<h3>Search field · primary button · ghost button</h3>
+<div class="row" style="align-items:center"><div class="search" style="justify-self:auto"><input type="search" placeholder="Search titles and authors" aria-label="Search"></div><a class="btn btn-primary" href="#"><span aria-hidden="true">+</span> Add book</a><button class="btn btn-ghost">Clear filters</button></div>
+<h3>Segmented pill filter</h3>
+<div class="toolbar"><div class="group" role="group" aria-label="Reading status"><span class="group-label" aria-hidden="true">Status</span><div class="seg">
+<button class="chip" aria-pressed="true">All <span class="n">32</span></button><button class="chip" aria-pressed="false"><svg class="ico" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Pending <span class="n">10</span></button><button class="chip" aria-pressed="false"><svg class="ico" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>Reading <span class="n">3</span></button><button class="chip" aria-pressed="false"><svg class="ico" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="currentColor" stroke="currentColor" stroke-width="1.5"/></svg>Finished <span class="n">19</span></button></div></div></div>
+<h3>Status icons</h3>
+<div class="status"><div><svg class="ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Pending — empty circle</div><div><svg class="ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg> Reading — half filled</div><div><svg class="ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="currentColor" stroke="currentColor" stroke-width="1.5"/></svg> Finished — filled</div></div>
+<h3>Reading band</h3>
+<section class="band" aria-label="Reading band"><div class="sec-head"><h4>Reading · <span>2</span></h4><p>In your hands right now</p></div>
+<div class="band-list">
+<div class="lift" style="width:240px"><div class="cover v0" style="--bg:#140d0b;--fg:#d9b26f;width:240px;aspect-ratio:1000/1530"><span class="ct">Nuestra parte de noche</span><span class="ca">Mariana Enriquez</span></div><div class="cap"><p class="t">Nuestra parte de noche</p><p class="a"><span>Mariana Enriquez</span></p><p class="fmt">Physical</p></div></div>
+<div class="lift" style="width:240px"><div class="cover v1" style="--bg:#5a6e8c;--fg:#f5efe0;width:240px;aspect-ratio:1000/1500"><span class="ct">The Left Hand of Darkness</span><span class="ca">Ursula K. Le Guin</span></div><div class="cap"><p class="t">The Left Hand of Darkness</p><p class="a"><span>Ursula K. Le Guin</span></p><p class="fmt">Digital</p></div></div></div></section>
+<h3>Cover card + caption · Digital tag</h3>
+<div class="row" style="align-items:flex-start;gap:var(--s7)">
+<div class="lift"><div class="cover v0" style="--bg:#1f3a5f;--fg:#f2e8d5;width:150px;aspect-ratio:1000/1520"><span class="ct">Rayuela</span><span class="ca">Julio Cortázar</span></div><div class="cap"><p class="t">Rayuela</p><p class="a"><svg class="ico" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg><span>Julio Cortázar</span></p></div></div>
+<div class="lift"><div class="cover v1" style="--bg:#f4d35e;--fg:#2d3047;width:150px;aspect-ratio:1000/1500"><span class="ct">Klara and the Sun</span><span class="ca">Kazuo Ishiguro</span></div><div class="cap"><p class="t">Klara and the Sun</p><p class="a"><svg class="ico" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="currentColor" stroke="currentColor" stroke-width="1.5"/></svg><span>Kazuo Ishiguro</span><span class="tag">Digital</span></p></div></div>
+<div class="lift"><div class="cover v0" style="--bg:#c4622d;--fg:#f6ead8;width:150px;aspect-ratio:1000/1480"><span class="ct">Zama</span><span class="ca">Antonio Di Benedetto</span></div><div class="cap"><p class="t">Zama</p><p class="a"><svg class="ico" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Antonio Di Benedetto</span></p></div></div></div>
+<h3>Empty state</h3>
+<div class="empty"><p>No books match these filters.</p><button class="btn btn-ghost">Clear filters</button></div>
+</main></body></html>

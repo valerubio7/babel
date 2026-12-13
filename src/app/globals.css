@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Single source of truth for the design system. Mirrors design/library/07-gallery-reading.html. */
+@theme {
+  --color-paper: #f4f1ea;
+  --color-surface: #fbf9f4;
+  --color-band: #ebe5d6;
+  --color-ink: #1d1b18;
+  --color-ink-hover: #3a362f;
+  --color-muted: #5f584e;
+  --color-line: #d9d3c6;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --text-wordmark: 30px;
+  --text-wordmark--line-height: 1;
+  --text-wordmark--letter-spacing: -0.01em;
+  --text-title: 46px;
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.02em;
+  --text-title-sm: 34px;
+  --text-section: 28px;
+  --text-section--line-height: 1.1;
+  --text-section--letter-spacing: -0.01em;
+  --text-section-sm: 24px;
+  --text-empty: 22px;
+  --text-empty--line-height: 1.3;
+  --text-hero: 20px;
+  --text-caption-title: 17px;
+  --text-caption-title--line-height: 1.25;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+  --text-meta: 14px;
+  --text-caption: 13px;
+  --text-label: 12px;
+  --text-tag: 11px;
+
+  --spacing-s1: 4px;
+  --spacing-s2: 8px;
+  --spacing-s3: 12px;
+  --spacing-s4: 16px;
+  --spacing-s5: 24px;
+  --spacing-s6: 32px;
+  --spacing-s7: 48px;
+  --spacing-s8: 64px;
+
+  --radius-pill: 999px;
+  --radius-band: 6px;
+  --radius-cover: 2px 3px 3px 2px;
+
+  --shadow-cover-edge: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --shadow-cover-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 14px 24px -14px rgba(40, 30, 10, 0.45);
+
+  --duration-hover: 0.25s;
+  --duration-layout: 0.5s;
+  --ease-hover: ease;
+  --ease-layout: cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: var(--text-body) / 1.5 var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
 }
