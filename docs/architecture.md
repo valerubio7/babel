@@ -109,6 +109,7 @@ Los resultados sin `cover_i` no se muestran como candidatos con portada: para es
 src/
   app/
     (auth)/sign-in/page.tsx
+    (auth)/sign-up/page.tsx
     (app)/library/page.tsx        # la grilla
     (app)/library/new/page.tsx    # búsqueda + carga desde el disco
     (app)/library/[bookId]/page.tsx
@@ -116,6 +117,7 @@ src/
     covers/[...path]/route.ts     # sirve portadas desde COVERS_DIR
   db/
     schema.ts                     # tablas de Drizzle
+    auth-schema.ts                # user, session, account, verification (Better Auth)
     index.ts                      # cliente de la base
   lib/
     auth.ts                       # config de Better Auth + helper getSession
@@ -144,10 +146,14 @@ La regla para `features/`: el código que sabe de libros vive ahí. `lib/` conti
 
 ```
 DATABASE_URL=            # connection string de Postgres
-BETTER_AUTH_SECRET=
-BETTER_AUTH_URL=
-COVERS_DIR=              # carpeta de portadas; en Dokploy, un volumen montado
+BETTER_AUTH_SECRET=      # secreto de Better Auth; generalo con: openssl rand -base64 32
+BETTER_AUTH_URL=         # URL pública de la app (http://localhost:3000 en desarrollo)
+COVERS_DIR=              # carpeta de portadas (todavía no se usa); en Dokploy, un volumen montado
 ```
+
+Sin `BETTER_AUTH_SECRET` o `DATABASE_URL`, `bun run build` falla; con un build ya hecho, `bun run start` arranca pero todas las requests devuelven 500. En producción `BETTER_AUTH_URL` debe ser `https://...` para que la cookie de sesión sea `Secure`.
+
+El rate limit de Better Auth (3 intentos por 10 s en sign-in/sign-up, solo activo con `NODE_ENV=production`) cuenta por IP desde `x-forwarded-for`, que Traefik (Dokploy) pone en cada request. Los formularios pasan por `auth.handler` en vez de `auth.api.*` justamente para quedar dentro de ese límite. Sin ese header (por ejemplo, un `next start` local sin proxy) todos comparten un único contador por ruta.
 
 ## Deploy en Dokploy
 

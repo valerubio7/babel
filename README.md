@@ -16,6 +16,8 @@ bun run db:migrate
 bun run dev
 ```
 
+En `.env.local` van `DATABASE_URL`, `BETTER_AUTH_SECRET` (generalo con `openssl rand -base64 32`) y `BETTER_AUTH_URL` (`http://localhost:3000`).
+
 La base local queda en `postgres://postgres:postgres@localhost:5433/babel`.
 
 ## Scripts
@@ -23,6 +25,7 @@ La base local queda en `postgres://postgres:postgres@localhost:5433/babel`.
 - `bun run dev` — servidor de desarrollo
 - `bun run build` — build de producción
 - `bun run start` — ejecuta el build de producción
+- `bun test` — tests contra la base `babel_test` (necesita `bun run build` antes; ver `tests/helpers.ts`)
 - `bun run lint` — ESLint
 - `bun run db:generate` — genera una migración SQL desde `src/db/schema.ts`
 - `bun run db:migrate` — aplica las migraciones sobre `DATABASE_URL`

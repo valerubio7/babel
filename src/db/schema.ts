@@ -9,6 +9,9 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { user } from "./auth-schema";
+
+export * from "./auth-schema";
 
 export const bookStatus = pgEnum("book_status", ["pending", "reading", "finished"]);
 export const bookFormat = pgEnum("book_format", ["physical", "digital"]);
@@ -17,8 +20,9 @@ export const book = pgTable(
   "book",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    // No foreign key yet: Better Auth tables arrive in the auth step.
-    userId: text("user_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     status: bookStatus("status").notNull().default("pending"),
     format: bookFormat("format").notNull(),
@@ -35,8 +39,9 @@ export const author = pgTable(
   "author",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    // No foreign key yet: Better Auth tables arrive in the auth step.
-    userId: text("user_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
   },
   (t) => [unique("author_user_id_name_unique").on(t.userId, t.name)],
