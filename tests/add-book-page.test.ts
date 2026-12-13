@@ -1,0 +1,132 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { resetDb, signUpUser, startApp, stopApp } from "./helpers";
+
+// Needs a production build first: `bun run build`. Open Library is answered by tests/fake-openlibrary.ts,
+// preloaded into the server process only: production code has no seam, and the real network is never touched.
+const PORT = 3199;
+const BASE = `http://127.0.0.1:${PORT}`;
+let server: ReturnType<typeof Bun.spawn>;
+let dir = "";
+let cookie = "";
+
+const page = async (path: string) => {
+  const res = await fetch(BASE + path, { redirect: "manual", headers: { cookie } });
+  return { res, html: (await res.text()).replaceAll("<!-- -->", "") }; // React splits text around interpolations
+};
+/** Post the rendered form the way a browser without JS does: its hidden `$ACTION_*` inputs plus the fields. */
+const post = async (path: string, fields: [string, string][]) => {
+  const { html } = await page(path);
+  const form = html.slice(html.lastIndexOf("<form", html.indexOf('id="edit-title"')));
+  const body = new FormData();
+  for (const m of form.matchAll(/<input type="hidden" name="(\$ACTION[^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], (m[2] ?? "").replaceAll("&quot;", '"'));
+  for (const [k, v] of fields) body.append(k, v);
+  const res = await fetch(BASE + path, { method: "POST", redirect: "manual", headers: { cookie, origin: BASE }, body });
+  return { res, html: await res.text() };
+};
+const GOOD: [string, string][] = [
+  ["coverId", "1001"],
+  ["title", "Rayuela"],
+  ["author", "Julio Cortázar"],
+  ["author", ""],
+  ["status", "reading"],
+  ["format", "physical"],
+];
+
+beforeAll(async () => {
+  await resetDb();
+  dir = await mkdtemp(join(tmpdir(), "babel-add-page-"));
+  ({ cookie } = await signUpUser("page-ada@example.com"));
+  server = await startApp(PORT, { COVERS_DIR: dir }, "./tests/fake-openlibrary.ts");
+}, 120_000);
+
+afterAll(async () => {
+  await stopApp(server);
+  await rm(dir, { recursive: true, force: true });
+});
+
+test("signed out → redirected to /sign-in", async () => {
+  const res = await fetch(`${BASE}/library/new`, { redirect: "manual" });
+  expect(res.status).toBeGreaterThanOrEqual(300);
+  expect(res.status).toBeLessThan(400);
+  expect(new URL(res.headers.get("location")!, BASE).pathname).toBe("/sign-in");
+});
+
+test("no query: header, back link, title and a GET search form", async () => {
+  const { res, html } = await page("/library/new");
+  expect(res.status).toBe(200);
+  expect(html).toContain("Add a book");
+  expect(html).toContain("← Your library");
+  expect(html).toContain("Sign out");
+  expect(html).toContain("Search by title or ISBN");
+  expect(html).toMatch(/<form[^>]*method="get"[^>]*action="\/library\/new"|<form[^>]*action="\/library\/new"[^>]*method="get"/);
+  expect(html).toContain('name="q"');
+  expect(html).not.toContain("Edit and save");
+});
+
+test("results: cards are links to ?q&pick with accessible names; the query stays in the field", async () => {
+  const { html } = await page("/library/new?q=Rayuela");
+  expect(html).toContain('aria-label="Rayuela, by Julio Cortázar"');
+  expect(html).toContain('aria-label="Hopscotch, by Julio Cortázar, Gregory Rabassa"');
+  expect(html).toContain('href="/library/new?q=Rayuela&amp;pick=1002"');
+  expect(html).toContain("https://covers.openlibrary.org/b/id/1001-M.jpg");
+  expect(html).toContain('value="Rayuela"');
+  expect(html).not.toContain("Edit and save");
+});
+
+test("picked edition: form prefilled in order with one extra author row; Pending is the default", async () => {
+  const { html } = await page("/library/new?q=Rayuela&pick=1002");
+  expect(html).toContain("Edit and save");
+  expect(html).toContain('name="coverId"');
+  expect(html).toContain('value="1002"');
+  expect(html).toContain('value="Hopscotch"');
+  const authors = [...html.matchAll(/name="author"[^>]*value="([^"]*)"/g)].map((m) => m[1]);
+  expect(authors).toEqual(["Julio Cortázar", "Gregory Rabassa", ""]);
+  expect(html).toMatch(/value="pending"[^>]*checked|checked[^>]*value="pending"/);
+  expect(html).not.toMatch(/name="format"[^>]*checked|checked[^>]*name="format"/);
+  expect(html).toContain("Save book");
+});
+
+test("an unknown pick is ignored", async () => {
+  const { res, html } = await page("/library/new?q=Rayuela&pick=999");
+  expect(res.status).toBe(200);
+  expect(html).not.toContain("Edit and save");
+  expect(html).toContain('aria-label="Rayuela, by Julio Cortázar"');
+});
+
+test("no results, empty query and Open Library failure show their messages", async () => {
+  expect((await page("/library/new?q=zzzz")).html).toContain("No editions with a cover found for “zzzz”.");
+  expect((await page("/library/new?q=")).html).toContain("Enter between 1 and 200 characters.");
+  expect((await page(`/library/new?q=${"a".repeat(201)}`)).html).toContain("Enter between 1 and 200 characters.");
+  const down = await page("/library/new?q=unavailable");
+  expect(down.res.status).toBe(200);
+  expect(down.html).toContain("Search is unavailable right now. Try again in a moment.");
+  expect(down.html).toContain('value="unavailable"');
+});
+
+test("invalid post (empty title) re-renders with the error and every submitted value", async () => {
+  const bad = GOOD.map(([k, v]): [string, string] => (k === "title" ? [k, ""] : k === "author" && v ? [k, "Julio C."] : [k, v]));
+  const { res, html } = await post("/library/new?q=Rayuela&pick=1001", bad);
+  expect(res.status).toBe(200);
+  expect(html).toContain("Enter a title.");
+  expect(html).toContain('value="Julio C."');
+  expect(html).toMatch(/value="reading"[^>]*checked|checked[^>]*value="reading"/);
+  expect(html).toMatch(/value="physical"[^>]*checked|checked[^>]*value="physical"/);
+  const lib = await page("/library");
+  expect(lib.html).not.toContain('aria-label="Rayuela,');
+});
+
+test("posting the form through the real Server Action creates the book and redirects to /library, newest first", async () => {
+  const { res } = await post("/library/new?q=Rayuela&pick=1001", GOOD);
+  expect(res.status).toBeGreaterThanOrEqual(300);
+  expect(res.status).toBeLessThan(400);
+  expect(new URL(res.headers.get("location")!, BASE).pathname).toBe("/library");
+  const { html } = await page("/library");
+  expect(html).toContain('aria-label="Rayuela, by Julio Cortázar. Reading, Physical.');
+});
+
+test("/library still links to /library/new", async () => {
+  expect((await page("/library")).html).toContain('href="/library/new"');
+});

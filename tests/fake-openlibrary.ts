@@ -1,0 +1,23 @@
+// Preloaded into the test server process only (`bun --preload`, see startApp): answers Open Library requests
+// from fixtures so no test touches the network. Production code has no seam; this file is never imported.
+import sharp from "sharp";
+
+const realFetch = globalThis.fetch;
+const DOCS: Record<string, { title: string; author_name?: string[]; cover_i: number }[]> = {
+  rayuela: [
+    { title: "Rayuela", author_name: ["Julio Cortázar"], cover_i: 1001 },
+    { title: "Hopscotch", author_name: ["Julio Cortázar", "Gregory Rabassa"], cover_i: 1002 },
+  ],
+};
+const png = await sharp({ create: { width: 300, height: 450, channels: 3, background: "#336699" } }).png().toBuffer();
+
+globalThis.fetch = (async (input: Request | string | URL, init?: RequestInit) => {
+  const url = new URL(input instanceof Request ? input.url : String(input));
+  if (url.hostname === "openlibrary.org" && url.pathname === "/search.json") {
+    const q = (url.searchParams.get("q") ?? "").toLowerCase();
+    if (q === "unavailable") return new Response("boom", { status: 500 });
+    return Response.json({ docs: DOCS[q] ?? [] });
+  }
+  if (url.hostname === "covers.openlibrary.org") return new Response(png, { headers: { "content-type": "image/png" } });
+  return realFetch(input as string, init);
+}) as typeof fetch;

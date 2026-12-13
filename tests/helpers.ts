@@ -57,9 +57,9 @@ export async function getSessionUser(cookie: string) {
 }
 
 /** Start `next start` (needs `bun run build`) like production: bun test sets NODE_ENV=test, which turns off rate limiting and origin checks. */
-export async function startApp(port: number, env: Record<string, string> = {}) {
+export async function startApp(port: number, env: Record<string, string> = {}, preload?: string) {
   const proc = Bun.spawn(["bun", "--bun", "next", "start", "-p", String(port), "-H", "127.0.0.1"], {
-    env: { ...process.env, NODE_ENV: "production", ...env },
+    env: { ...process.env, NODE_ENV: "production", ...(preload ? { BUN_OPTIONS: `--preload ${preload}` } : {}), ...env }, // `next start` re-spawns bun, so only BUN_OPTIONS reaches the server process
     stdout: "ignore",
     stderr: "inherit",
   });
