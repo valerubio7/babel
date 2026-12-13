@@ -1,7 +1,7 @@
 # Babel — brand and screen redesign
 
 Explore brand directions (logo + visual system) and redesign the sign-in, sign-up and add-book screens; then sync the chosen direction into the design system and implement it.
-Branch: `feat/upload-cover` for design artifacts until a design branch is cut. Design-only until the user picks directions.
+Branch: `feat/brand` (stacked on `feat/upload-cover`; the design artifacts were committed on `feat/upload-cover` in `aaab7df`). Chosen: brand `design/brand/01-ex-libris.html`, add-book `design/add-book/03-single-card.html`.
 
 ## Specs
 
@@ -14,7 +14,10 @@ Branch: `feat/upload-cover` for design artifacts until a design branch is cut. D
 
 - [x] T1 — S1, S3, S4 — brand directions in `design/brand/` (logo wordmark + symbol, palette, type, sign-in and sign-up applied) — worker — commit: see L5
 - [x] T2 — S1, S2 — add-book flow directions in `design/add-book/` with the current system — worker — commit: see L5
-- [ ] T3 — after the user picks — design system sync + implementation — commit: _pending_
+- [x] T3 — superseded by T4–T6 (user picked directions).
+- [ ] T4 — S1, S3, S4 — brand foundation from `brand/01-ex-libris.html`: Ex libris tokens in `src/app/globals.css`, seal + wordmark components, favicon, app header, library restyle, `design/system.md` + `system.html` sync — worker — commit: _pending_
+- [ ] T5 — S1, S2 — sign-in and sign-up per `brand/01-ex-libris.html` section 4 — worker — commit: _pending_
+- [ ] T6 — S1, S2 — `/library/new` as the Focused card of `add-book/03-single-card.html` in the Ex libris brand — worker — commit: _pending_
 
 ## Log
 
@@ -23,3 +26,4 @@ Branch: `feat/upload-cover` for design artifacts until a design branch is cut. D
 - **L3** (T1, S1, S3, S4): design `design/brand/` with 3 brand-direction artboards, each with wordmark + symbol/lockup logos, palette with contrast ratios, typography, sign in / sign up (desktop) and sign in (mobile), and a library sample: `01-ex-libris.html` (classic editorial, bookplate seal), `02-cuaderno.html` (reading diary, ruled notebook), `03-indice.html` (modern minimal, hexagon + one accent). Proposals that would replace `design/system.md` if chosen; add-book (S2) is not covered here (T2).
 - **L4** (T2, worker): add-book directions in `design/add-book/` (01-stepper, 02-side-panel, 03-single-card) for S1, S2 — 3 structures (steps / results + panel / focused card), frames for empty, results, picked, error "Choose a format.", manual upload and mobile 390; design/system.md self-check passed; awaiting user pick.
 - **L5** (parent): reviewed screenshots of both designs; committed `design/brand/` and `design/add-book/` together ("design: add brand directions and add-book flow directions"). Awaiting the user's pick of one brand direction and one add-book structure.
+- **L6** (user picks, verbatim): brand "01 Ex libris"; add-book "03 Focused card". Chosen artboards: `brand/01-ex-libris.html` and `add-book/03-single-card.html`; the other artboards stay as alternatives. Implement handoffs requested from the canvas for both.
