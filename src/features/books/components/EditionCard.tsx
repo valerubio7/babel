@@ -9,35 +9,27 @@ export const PREVIEW =
 
 export const editionLabel = (c: EditionCandidate) => `${c.title}${c.authors.length ? `, by ${c.authors.join(", ")}` : ""}`;
 
-export function CoverPreview({ candidate, eager }: { candidate: EditionCandidate; eager?: boolean }) {
-  return (
-    <span className={PREVIEW}>
-      {/* Plain img: a remote preview used only by the picker. Decorative: the card carries the name. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={candidate.coverPreviewUrl} width={200} height={300} alt="" loading={eager ? "eager" : "lazy"} decoding="async" className="block h-full w-full object-cover" />
-    </span>
-  );
-}
-
-/** A plain link, so choosing an edition works without JavaScript. */
-export function EditionCard({ candidate, q, selected }: { candidate: EditionCandidate; q: string; selected: boolean }) {
+/** One compact row of the results list. A plain link, so choosing an edition works without JavaScript. */
+export function EditionCard({ candidate, q }: { candidate: EditionCandidate; q: string }) {
   return (
     <Link
       href={`/library/new?${new URLSearchParams({ q, pick: String(candidate.coverId) })}`}
       prefetch={false}
       scroll={false}
       aria-label={editionLabel(candidate)}
-      aria-current={selected ? "true" : undefined}
-      className="group block rounded-cover focus-visible:outline-offset-8"
+      className="group grid grid-cols-[72px_1fr_auto] items-center gap-s5 border-t border-line py-s4 focus-visible:outline-offset-[-2px] max-[480px]:grid-cols-[56px_1fr] max-[480px]:gap-s4"
     >
-      <span
-        className={`block transition-transform duration-(--duration-hover) ease-hover motion-reduce:transition-none group-hover:-translate-y-1 ${selected ? "outline-2 outline-offset-4 outline-ink" : ""}`}
-      >
-        <CoverPreview candidate={candidate} />
+      <span className={PREVIEW}>
+        {/* Plain img: a remote preview used only by the picker. Decorative: the row carries the name. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={candidate.coverPreviewUrl} width={72} height={108} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" />
       </span>
-      <span className="block pt-s3">
-        <span className="line-clamp-2 block font-serif text-caption-title">{candidate.title}</span>
-        {candidate.authors.length > 0 && <span className="mt-0.5 block truncate text-caption text-muted">{candidate.authors.join(", ")}</span>}
+      <span className="block min-w-0">
+        <span className="block font-serif text-caption-title group-hover:underline group-hover:underline-offset-4">{candidate.title}</span>
+        {candidate.authors.length > 0 && <span className="mt-0.5 block font-sans text-caption text-muted">{candidate.authors.join(", ")}</span>}
+      </span>
+      <span aria-hidden="true" className="inline-flex min-h-11 items-center rounded-control border border-ink px-s4 font-sans text-meta font-semibold uppercase tracking-[0.14em] group-hover:border-accent group-hover:text-accent max-[480px]:hidden">
+        Choose
       </span>
     </Link>
   );

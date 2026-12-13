@@ -130,3 +130,29 @@ test("posting the form through the real Server Action creates the book and redir
 test("/library still links to /library/new", async () => {
   expect((await page("/library")).html).toContain('href="/library/new"');
 });
+
+test("results: the card offers 'Can't find it? Add it manually' after the list, keeping q", async () => {
+  const { html } = await page("/library/new?q=Rayuela");
+  const link = html.match(/<a[^>]*href="\/library\/new\?q=Rayuela&amp;manual=1"[^>]*>(.*?)<\/a>/)!;
+  expect(link[1].replace("&#x27;", "'")).toBe("Can't find it? Add it manually");
+  expect(html.indexOf(link[0])).toBeGreaterThan(html.indexOf("pick=1002"));
+});
+
+test("picked edition: it becomes the card header with a way back to the results and no 'Other editions'", async () => {
+  const { html } = await page("/library/new?q=Rayuela&pick=1002");
+  expect(html).toContain("Your edition");
+  expect(html).toMatch(/href="\/library\/new\?q=Rayuela"[^>]*>← Change edition/);
+  expect(html).not.toContain("Other editions");
+  expect(html).not.toContain('aria-label="Editions found"');
+});
+
+test("manual: the required cover input sits inside the drop zone, before the form fields", async () => {
+  const { html } = await page("/library/new?manual=1");
+  const zone = html.indexOf("data-dropzone");
+  expect(zone).toBeGreaterThan(-1);
+  const input = html.slice(zone).match(/<input[^>]*type="file"[^>]*>/)![0];
+  expect(input).toContain('name="cover"');
+  expect(input).toContain("required");
+  expect(html.indexOf('id="title"')).toBeGreaterThan(zone);
+  expect(html).toContain("Add it manually");
+});

@@ -132,3 +132,16 @@ h3 {
 @utility auth-link {
   @apply inline-block py-s3 font-semibold text-ink underline decoration-[1.5px] underline-offset-4 hover:text-accent;
 }
+
+/* Add-book card (design/system.md "Add a book"): field label, field and the form alert. */
+@utility field-label {
+  @apply mb-s2 block font-sans text-label font-semibold uppercase tracking-[0.16em] text-muted;
+}
+
+@utility field-input {
+  @apply min-h-13 w-full rounded-control border border-muted bg-paper px-s4 font-serif text-body text-ink placeholder:text-muted aria-invalid:border-ink max-[760px]:bg-surface;
+}
+
+@utility alert {
+  @apply flex items-start gap-s3 rounded-control border border-l-4 border-ink border-l-accent bg-accent/8 px-s4 py-s3 font-sans text-[15px]/[1.4] font-semibold text-ink;
+}
