@@ -97,3 +97,17 @@ test("refuses NODE_ENV=production without --force", async () => {
   expect(res.stderr.toString()).toContain("--force");
   expect(seed("seed-ada@example.com", { NODE_ENV: "production" }, ["--force"]).exitCode).toBe(0);
 });
+
+test("a failed old-cover delete after the swap keeps the new covers and only warns", async () => {
+  const { book } = await import("../src/db/schema");
+  expect(seed("seed-ada@example.com").exitCode).toBe(0);
+  const [first] = (await rows(ada.id)).books;
+  // A stored key the storage allow-list rejects makes deleting that old file throw after the commit.
+  await db.update(book).set({ coverKey: `${ada.id}/not-allowed.webp` }).where(eq(book.id, first.id));
+  const res = seed("seed-ada@example.com");
+  expect(res.stderr.toString()).toContain("Could not delete old cover");
+  expect(res.exitCode).toBe(0);
+  const { books } = await rows(ada.id);
+  expect(books).toHaveLength(32);
+  for (const b of books) expect(await Bun.file(join(dir, b.coverKey)).exists()).toBe(true);
+}, 20_000); // two seed runs

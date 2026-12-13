@@ -62,6 +62,7 @@ const authors = new Map<string, string>();
 const bookRows: (typeof book.$inferInsert)[] = [];
 const links: (typeof bookAuthor.$inferInsert)[] = [];
 const written: string[][] = [];
+let old: { coverKey: string }[] = [];
 try {
   for (const b of BOOKS) {
     const id = randomUUID();
@@ -87,7 +88,7 @@ try {
     });
   }
 
-  const old = await db.transaction(async (tx) => {
+  old = await db.transaction(async (tx) => {
     const previous = await tx.select({ coverKey: book.coverKey }).from(book).where(eq(book.userId, owner.id));
     await tx.delete(book).where(eq(book.userId, owner.id));
     await tx.delete(author).where(eq(author.userId, owner.id));
@@ -96,11 +97,18 @@ try {
     await tx.insert(bookAuthor).values(links);
     return previous;
   });
-  for (const { coverKey } of old) await deleteFile(coverKey.split("/"));
-  console.log(`Seeded ${bookRows.length} books, ${authors.size} authors and ${written.length} covers for ${email}; replaced ${old.length} old books.`);
 } catch (error) {
-  for (const segments of written) await deleteFile(segments).catch(() => {}); // don't leave orphans from a failed run
-  throw error;
-} finally {
+  // The swap did not commit: drop the new files so a failed run leaves no orphans.
+  for (const segments of written) await deleteFile(segments).catch(() => {});
   await db.$client.end();
+  throw error;
 }
+await db.$client.end();
+
+// After the commit the new covers are referenced by the new rows: a failed old-file delete only warns.
+for (const { coverKey } of old) {
+  await deleteFile(coverKey.split("/")).catch((error: Error) =>
+    console.warn(`Could not delete old cover ${coverKey}: ${error.message}`),
+  );
+}
+console.log(`Seeded ${bookRows.length} books, ${authors.size} authors and ${written.length} covers for ${email}; replaced ${old.length} old books.`);
