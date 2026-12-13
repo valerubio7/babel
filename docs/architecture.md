@@ -72,8 +72,11 @@ Toda portada, buscada o cargada, pasa por el mismo pipeline en el servidor y ter
 
 1. **Obtener los bytes.**
    - *Búsqueda:* el servidor arma la URL de la imagen en `covers.openlibrary.org` a partir de un cover ID que devolvió nuestra propia búsqueda. **El cliente nunca manda una URL.** Manda un cover ID, y el servidor solo descarga de ese host. Eso previene SSRF.
+     - La URL es siempre `https://covers.openlibrary.org/b/id/<id>-L.jpg?default=false` (el id tiene que ser un entero positivo seguro; `default=false` hace que una portada inexistente devuelva 404 en vez de un placeholder de 1×1).
+     - Open Library redirige esa URL a archive.org. Los redirects se siguen a mano (`redirect: "manual"`, máximo 3) y solo hacia `https`, sin usuario ni puerto, y hacia estos hosts: `covers.openlibrary.org`, `archive.org` y `ia<n>.<xx>.archive.org` / `dn<n>.<xx>.archive.org`. Cadena observada: `covers.openlibrary.org` → `archive.org/download/...` → `ia<n>.us.archive.org/view_archive.php`. Cualquier otro destino se rechaza.
+     - Timeout total de 8 s (cadena y cuerpo). El cuerpo se lee en streaming y se corta al pasar 5 MB, sin confiar en `Content-Length`.
    - *Carga desde el disco:* la persona elige un archivo de imagen de su computadora y el formulario lo sube. Límite: 5 MB, configurado con `serverActions.bodySizeLimit`, porque el valor por defecto de 1 MB queda chico para una foto de celular.
-2. **Decodificar con sharp.** Si sharp no puede decodificar los bytes, el archivo no es una imagen y se rechaza. Nunca confiamos en el MIME type declarado.
+2. **Decodificar con sharp.** Si sharp no puede decodificar los bytes, el archivo no es una imagen y se rechaza. Nunca confiamos en el MIME type declarado. sharp rechaza imágenes de más de 50 megapíxeles (`limitInputPixels`) antes de decodificarlas, contra las bombas de descompresión.
 3. **Normalizar.** Aplicar la rotación EXIF, redimensionar a un ancho máximo de 800 px (nunca agrandar) y codificar como WebP.
 4. **Medir.** Leer el ancho y alto finales y guardarlos en el libro.
 5. **Guardar.** Escribir en `COVERS_DIR/<userId>/<bookId>-<contentHash>.webp`. El hash del contenido hace que el archivo sea inmutable, así que se puede cachear para siempre. Al borrar un libro se borra también su archivo.
@@ -83,7 +86,7 @@ Por qué copiamos las portadas en vez de linkear las de Open Library: su API de 
 
 ## Búsqueda
 
-Una Server Action consulta `search.json` de Open Library (título, autor, ISBN, cover ID) y normaliza los resultados:
+La página `/library/new` (Server Component) llama a `searchEditions` con el término de `?q=` de un formulario GET, así que la búsqueda funciona sin JavaScript y exige sesión como el resto de `(app)`. `searchEditions` consulta `search.json` de Open Library con `fields=title,author_name,cover_i` y `limit=20`, y normaliza los resultados. Si el texto son 10 o 13 dígitos (con guiones o espacios; el ISBN-10 puede terminar en `X`) busca por `isbn`; si no, por `q`. El texto se recorta y debe tener entre 1 y 200 caracteres. Timeout de 8 s; un error, una respuesta no 2xx o una respuesta mal formada lanzan `OpenLibraryError`, que la página muestra como "Search is unavailable right now".
 
 ```ts
 type EditionCandidate = {
@@ -94,7 +97,11 @@ type EditionCandidate = {
 };
 ```
 
-Los resultados sin `cover_i` no se muestran como candidatos con portada: para esos libros queda la carga desde el disco. La búsqueda corre en el servidor, así el cliente ve una forma estable y más adelante se puede agregar rate limiting en un único lugar.
+Los resultados sin `cover_i` se descartan, y los repetidos (mismo `cover_i`) se muestran una sola vez: para los libros sin portada queda la carga desde el disco. La búsqueda corre en el servidor, así el cliente ve una forma estable y más adelante se puede agregar rate limiting en un único lugar.
+
+### Guardar el libro
+
+La Server Action `createBook` recibe `coverId`, `title`, `status` y `format` una vez cada uno, y los autores como campos `author` repetidos (el orden se mantiene; los vacíos se descartan y los repetidos se quitan sin distinguir mayúsculas). Valida con Zod: título de 1 a 300 caracteres, de 1 a 10 autores de hasta 200 caracteres, enums y `coverId` entero positivo. El dueño sale siempre de la sesión. Si algo falla, devuelve los errores por campo y los valores enviados, sin lanzar. Después descarga y procesa la portada, escribe el archivo y, en una transacción, crea los autores del usuario (reusa los que ya existen), el libro y las filas de `book_author`. Si la base falla, borra el archivo escrito.
 
 ## Grilla masonry
 
