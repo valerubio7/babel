@@ -1,25 +1,25 @@
 # Babel
 
-Una biblioteca que se siente como una colección curada, no como una planilla. Ver [docs/product.md](docs/product.md) y [docs/architecture.md](docs/architecture.md).
+Babel es un registro personal de los libros que tenés y de tus lecturas. Ver [docs/product.md](docs/product.md) y [docs/architecture.md](docs/architecture.md).
 
 ## Requisitos
 
-Node, npm y una base de datos Postgres.
+Bun y una base de datos Postgres.
 
 ## Instalación
 
 ```bash
-npm install
+bun install
 cp .env.example .env.local   # luego completá DATABASE_URL
-npm run db:migrate
-npm run dev
+bun run db:migrate
+bun run dev
 ```
 
 ## Scripts
 
-- `npm run dev` — servidor de desarrollo
-- `npm run build` — build de producción
-- `npm run start` — ejecuta el build de producción
-- `npm run lint` — ESLint
-- `npm run db:generate` — genera una migración SQL desde `src/db/schema.ts`
-- `npm run db:migrate` — aplica las migraciones sobre `DATABASE_URL`
+- `bun run dev` — servidor de desarrollo
+- `bun run build` — build de producción
+- `bun run start` — ejecuta el build de producción
+- `bun run lint` — ESLint
+- `bun run db:generate` — genera una migración SQL desde `src/db/schema.ts`
+- `bun run db:migrate` — aplica las migraciones sobre `DATABASE_URL`

@@ -22,7 +22,7 @@ Branch: `feat/foundation`. Delivery strategy: `ask-on-risk`. Forecast: ~400 auth
 - [x] T2 — S1–S3, S7(mockups) — 3 visual directions of the library screen in `design/library/` — inline — commit: `f4ff651`
 - [x] T3 — S3, S6, S7(scaffold) — Next.js scaffold, Drizzle schema, builds and lints — worker — commit: see L7
 - [x] T4 — S1, S5, S8 — rewrite docs/product.md and docs/architecture.md for the new framing, Dokploy, disk storage, Open Library only — inline — commit: see L9
-- [ ] T5 — S1, S6, S9 — switch to Bun, delete AGENTS.md, remove the tagline from README/app — worker — commit: _pending_
+- [x] T5 — S1, S6, S9 — switch to Bun, delete AGENTS.md, remove the tagline from README/app — worker — commit: see L10
 
 ## Log
 
@@ -39,3 +39,4 @@ Branch: `feat/foundation`. Delivery strategy: `ask-on-risk`. Forecast: ~400 auth
 - describis el producto como si que se ordenen en mansonry fuera el producto enrealidad el producto es un lugar para llevar el regisro o dirario personal para logear tu slibros y lecturas en algun lugar personal
 - sobre la arquitectura: se va  a desplegar en dokploy en un servidor local, no se va a usar cloudflare r2, sino el disco, ademas solo buscqueda con open librery y la opcionde cargar la imagen del disco"
 - **L9** (T4 evidence): `docs/product.md` reframed as a personal log of books and readings (masonry = presentation); tagline removed. `docs/architecture.md`: Bun runtime, Dokploy on own server, covers on disk (`COVERS_DIR` volume, served by an owner-checked route handler), Open Library only, upload from disk; R2, Neon, Vercel and Google Books removed. New open question: reading dates (start/finish/re-read) for the "diary" framing. `design/library/design.json` brief updated.
+- **L10** (T5 evidence): Bun as package manager and runtime (`bun.lock`, scripts via `bun --bun`), `package-lock.json` removed. AGENTS.md deleted; `next.config.ts` sets `agentRules: false` and `experimental.agentUpgrade: false`, and a 25 s `bun run dev` no longer re-creates it. Tagline replaced by "A personal log of the books you own and read." in page/layout and the Spanish equivalent in README. Parent reran: lint 0, build 0 (Bun runtime), tsc 0. Not run: `bun run start`, migration against a real database.
