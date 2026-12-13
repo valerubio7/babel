@@ -42,10 +42,27 @@ test("the built CSS carries the accent token", async () => {
   expect(css.includes("--color-accent:#7b1e2d")).toBe(true); // boolean: a failure must not print the whole stylesheet
 });
 
-test("/sign-in and /sign-up show the Babel lockup with its accessible name", async () => {
+// The auth screens show the seal alone (the wordmark beside it is aria-hidden); the seal carries the name "Babel".
+test("/sign-in and /sign-up show the Babel seal with its accessible name", async () => {
   for (const path of ["/sign-in", "/sign-up"]) {
     expect(await (await fetch(BASE + path)).text()).toMatch(LOCKUP);
   }
+});
+
+test("the /sign-in and /sign-up forms are named by their page heading", async () => {
+  for (const path of ["/sign-in", "/sign-up"]) {
+    const html = await (await fetch(BASE + path)).text();
+    const id = html.match(/<form[^>]*aria-labelledby="([^"]+)"/)?.[1];
+    expect(id).toBeDefined();
+    expect(html).toMatch(new RegExp(`<h1[^>]*id="${id}"[^>]*>[^<]*(Sign in|Create account)`));
+  }
+});
+
+test("/favicon.ico is served as an ICO for browsers without SVG icons", async () => {
+  const res = await fetch(BASE + "/favicon.ico");
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toMatch(/image\/(x-icon|vnd\.microsoft\.icon)/);
+  expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 4)]).toEqual([0, 0, 1, 0]); // ICO header
 });
 
 test("/sign-in carries Borges' sentence as a Spanish quote with its attribution", async () => {

@@ -23,7 +23,7 @@ export default function SignUpPage() {
         </h1>
         <p className="-mt-s1 text-body text-muted italic">Every register begins with a name on the flyleaf.</p>
         <div className="mt-s2 w-full text-left">
-          <AuthForm action={signUp} withName submitLabel="Create account" />
+          <AuthForm action={signUp} withName submitLabel="Create account" labelledBy="form-title" />
         </div>
         <p className="text-muted">
           Already have an account? <Link href="/sign-in" className="auth-link">Sign in</Link>

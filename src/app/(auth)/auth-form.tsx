@@ -11,16 +11,19 @@ export function AuthForm({
   action,
   withName,
   submitLabel,
+  labelledBy,
 }: {
   action: (prev: AuthFormState, data: FormData) => Promise<AuthFormState>;
   withName?: boolean;
   submitLabel: string;
+  /** Id of the page heading that names this form (the form renders no heading of its own). */
+  labelledBy: string;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const describedBy = state.error ? "form-error" : undefined;
   const passwordDescribedBy = [describedBy, withName ? "password-hint" : undefined].filter(Boolean).join(" ") || undefined;
   return (
-    <form action={formAction} aria-labelledby="form-title" className="flex flex-col gap-s5">
+    <form action={formAction} aria-labelledby={labelledBy} className="flex flex-col gap-s5">
       {state.error && (
         <p
           id="form-error"

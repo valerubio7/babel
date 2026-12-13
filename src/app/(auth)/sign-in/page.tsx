@@ -33,7 +33,7 @@ export default function SignInPage() {
             Sign in
           </h1>
           <p className="-mt-s3 text-muted lg:-mt-s4">Open your private register of books.</p>
-          <AuthForm action={signIn} submitLabel="Sign in" />
+          <AuthForm action={signIn} submitLabel="Sign in" labelledBy="form-title" />
           <p className="text-center text-muted">
             <span aria-hidden="true" className="mb-s2 flex items-center justify-center gap-s3 text-accent before:h-px before:w-s8 before:bg-muted after:h-px after:w-s8 after:bg-muted">
               ◆
