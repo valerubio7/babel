@@ -148,7 +148,7 @@ La regla para `features/`: el código que sabe de libros vive ahí. `lib/` conti
 DATABASE_URL=            # connection string de Postgres
 BETTER_AUTH_SECRET=      # secreto de Better Auth; generalo con: openssl rand -base64 32
 BETTER_AUTH_URL=         # URL pública de la app (http://localhost:3000 en desarrollo)
-COVERS_DIR=              # carpeta de portadas (todavía no se usa); en Dokploy, un volumen montado
+COVERS_DIR=              # carpeta de portadas, p. ej. ./data/covers en desarrollo; en Dokploy, un volumen montado
 ```
 
 Sin `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` o `DATABASE_URL`, `bun run build` falla; con un build ya hecho, `bun run start` arranca pero todas las requests devuelven 500. `BETTER_AUTH_URL` es obligatoria y en producción debe ser `https://...` (se acepta `http` solo para `localhost` y `127.0.0.1`, p. ej. `next start` local), para que la cookie de sesión sea `Secure`. La app nunca arma su URL base desde el header `Host`.

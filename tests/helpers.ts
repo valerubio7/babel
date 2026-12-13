@@ -79,3 +79,11 @@ export async function stopApp(proc: ReturnType<typeof Bun.spawn> | undefined) {
   proc?.kill();
   await proc?.exited; // the port must be free before the next server starts
 }
+
+/** Sign up a user and return its session cookie and id. */
+export async function signUpUser(email: string) {
+  const res = await signUp(email);
+  const cookie = cookiesOf(res);
+  const session = (await (await authFetch("/get-session", { cookie })).json()) as { user: { id: string } };
+  return { cookie, id: session.user.id };
+}

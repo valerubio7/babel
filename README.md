@@ -16,7 +16,7 @@ bun run db:migrate
 bun run dev
 ```
 
-En `.env.local` van `DATABASE_URL`, `BETTER_AUTH_SECRET` (generalo con `openssl rand -base64 32`) y `BETTER_AUTH_URL` (`http://localhost:3000`).
+En `.env.local` van `DATABASE_URL`, `BETTER_AUTH_SECRET` (generalo con `openssl rand -base64 32`), `BETTER_AUTH_URL` (`http://localhost:3000`) y `COVERS_DIR` (`./data/covers`; la carpeta se crea sola y está en `.gitignore`).
 
 La base local queda en `postgres://postgres:postgres@localhost:5433/babel`.
 
@@ -29,3 +29,4 @@ La base local queda en `postgres://postgres:postgres@localhost:5433/babel`.
 - `bun run lint` — ESLint
 - `bun run db:generate` — genera una migración SQL desde `src/db/schema.ts`
 - `bun run db:migrate` — aplica las migraciones sobre `DATABASE_URL`
+- `bun run db:seed <email>` — reemplaza los libros de una cuenta ya existente por los 32 libros de ejemplo, con portadas generadas en `COVERS_DIR` (se niega con `NODE_ENV=production` salvo `--force`)
