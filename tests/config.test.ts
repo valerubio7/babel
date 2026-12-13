@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 // src/lib/auth.ts validates its env when imported, so each case imports it in a fresh process.
 async function loadAuth(env: Record<string, string>) {
-  const proc = Bun.spawn(["bun", "--bun", "-e", 'await import("./src/lib/auth")'], {
+  const proc = Bun.spawn(["bun", "--bun", "--no-env-file", "-e", 'await import("./src/lib/auth")'], {
     env: {
       PATH: process.env.PATH!,
       DATABASE_URL: process.env.DATABASE_URL!,
