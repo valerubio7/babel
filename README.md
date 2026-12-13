@@ -4,16 +4,19 @@ Babel es un registro personal de los libros que tenés y de tus lecturas. Ver [d
 
 ## Requisitos
 
-Bun y una base de datos Postgres.
+Bun y Docker (para la base de datos local).
 
 ## Instalación
 
 ```bash
 bun install
-cp .env.example .env.local   # luego completá DATABASE_URL
+docker compose up -d          # Postgres 18 en el puerto 5433
+cp .env.example .env.local    # luego completá las variables
 bun run db:migrate
 bun run dev
 ```
+
+La base local queda en `postgres://postgres:postgres@localhost:5433/babel`.
 
 ## Scripts
 
