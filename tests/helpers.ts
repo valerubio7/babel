@@ -1,6 +1,6 @@
 // Test-only environment. Always the test database, never the dev one.
 export const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/babel_test";
+  process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5434/babel_test";
 if (!new URL(TEST_DATABASE_URL).pathname.endsWith("_test")) {
   throw new Error(`Refusing to run tests against a non-test database: ${TEST_DATABASE_URL}`);
 }

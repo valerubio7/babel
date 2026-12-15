@@ -10,7 +10,7 @@ Bun y Docker (para la base de datos local).
 
 ```bash
 bun install
-docker compose up -d          # Postgres 18 en el puerto 5433
+docker compose up -d          # Postgres 18 en el puerto 5434
 cp .env.example .env.local    # luego completá las variables
 bun run db:migrate
 bun run dev
@@ -18,7 +18,7 @@ bun run dev
 
 En `.env.local` van `DATABASE_URL`, `BETTER_AUTH_SECRET` (generalo con `openssl rand -base64 32`), `BETTER_AUTH_URL` (`http://localhost:3000`) y `COVERS_DIR` (`./data/covers`; la carpeta se crea sola y está en `.gitignore`).
 
-La base local queda en `postgres://postgres:postgres@localhost:5433/babel`.
+La base local queda en `postgres://postgres:postgres@localhost:5434/babel`.
 
 ## Scripts
 

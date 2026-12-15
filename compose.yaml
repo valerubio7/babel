@@ -1,4 +1,4 @@
-# Local Postgres for development and tests. Port 5433 avoids clashing with other local databases.
+# Local Postgres for development and tests. Port 5434 avoids clashing with other local databases.
 services:
   db:
     image: postgres:18-alpine
@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: babel
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - babel-pgdata:/var/lib/postgresql
     healthcheck:
