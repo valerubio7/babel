@@ -101,11 +101,13 @@ type EditionCandidate = {
 };
 ```
 
-Los resultados sin `cover_i` se descartan, y los repetidos (mismo `cover_i`) se muestran una sola vez: para los libros sin portada queda la carga desde el disco ("Add it manually", `?manual=1`). La búsqueda corre en el servidor, así el cliente ve una forma estable y más adelante se puede agregar rate limiting en un único lugar.
+Los resultados sin `cover_i` se descartan, y los repetidos (mismo `cover_i`) se muestran una sola vez: para los libros sin portada queda la carga desde el disco ("Add it manually", `?manual=1`). La búsqueda corre en el servidor, así el cliente ve una forma estable y el límite por usuario (ver Reglas de seguridad) vive en un único lugar. Cada request a Open Library lleva `User-Agent: Babel/1.0 (+<origen de BETTER_AUTH_URL>)`, nunca un contacto personal.
+
+Si la persona ya eligió una edición (`?pick=<coverId>`) y Open Library falla, el límite de búsquedas se agotó o la edición ya no aparece en los resultados, la página igual muestra el formulario de edición, armado con el cover id (la vista previa se deriva de él), con título y autores vacíos (o los que se enviaron) y la nota "We couldn't reload this edition's details. Fill them in or search again.". Un `pick` que no es un cover id válido se ignora.
 
 ### Guardar el libro
 
-La Server Action `createBook` recibe `coverId`, `title`, `status` y `format` una vez cada uno, y los autores como campos `author` repetidos (el orden se mantiene; los vacíos se descartan y los repetidos se quitan sin distinguir mayúsculas). Valida con Zod: título de 1 a 300 caracteres, de 1 a 10 autores de hasta 200 caracteres (ni el título ni los autores pueden tener el carácter NUL, que Postgres no admite en texto), enums y, si no hay archivo, `coverId` entero positivo. La portada llega como `coverId` **o** como archivo `cover` (ver Carga desde el disco); sin ninguno de los dos devuelve "Choose an edition or upload a cover image.". El dueño sale siempre de la sesión. Si algo falla, devuelve los errores por campo y los valores enviados, sin lanzar. Después obtiene la portada (la decodifica del archivo subido, o la descarga de Open Library y la procesa), escribe el archivo y, en una transacción, crea los autores del usuario (reusa los que ya existen), el libro y las filas de `book_author`. Si la base falla, borra el archivo escrito.
+La Server Action `createBook` recibe `coverId`, `title`, `status`, `format` y `submissionToken` una vez cada uno, y los autores como campos `author` repetidos (el orden se mantiene; los vacíos se descartan y los repetidos se quitan sin distinguir mayúsculas). Valida con Zod: título de 1 a 300 caracteres, de 1 a 10 autores de hasta 200 caracteres (ni el título ni los autores pueden tener el carácter NUL, que Postgres no admite en texto), enums y, si no hay archivo, `coverId` entero positivo. La portada llega como `coverId` **o** como archivo `cover` (ver Carga desde el disco); sin ninguno de los dos devuelve "Choose an edition or upload a cover image.". El dueño sale siempre de la sesión. Si algo falla, devuelve los errores por campo y los valores enviados, sin lanzar. Después obtiene la portada (la decodifica del archivo subido, o la descarga de Open Library y la procesa), escribe el archivo y, en una transacción, crea los autores del usuario (reusa los que ya existen), el libro y las filas de `book_author`. Si la base falla, borra el archivo escrito.
 
 ## Grilla masonry
 
@@ -153,6 +155,15 @@ La regla para `features/`: el código que sabe de libros vive ahí. `lib/` conti
 5. **Las rutas de archivo nunca salen del input.** `storage.ts` arma la ruta con `userId`, `bookId` y el hash, y rechaza cualquier ruta que resuelva fuera de `COVERS_DIR` (path traversal).
 6. Los secretos quedan en variables de entorno (`.env.local` en desarrollo, variables del servicio en Dokploy). `.env.example` lista solo los nombres.
 
+7. **Límites por usuario** (clave: el id de la sesión, nunca el input), en la tabla `rate_limit` de Better Auth con otro prefijo de clave (`search|<userId>`, `book-save|<userId>`; las de Better Auth son `<ip>|<ruta>`), ventana fija de 60 s con un único upsert atómico, así que sobreviven a reinicios y se comparten entre instancias:
+   - **Búsquedas: 30 por minuto.** Se cuentan en `src/proxy.ts` (corre una vez por request; la página se renderiza dos veces) y el proxy pasa el veredicto a la página en un header interno que borra si lo manda el cliente. Pasado el límite la tarjeta muestra "Too many searches. Try again in a minute." y no se llama a Open Library.
+   - **Altas: 10 por minuto** (Open Library o carga), contadas en `createBook` después de validar y antes de descargar o decodificar nada. Pasado el límite: "You're adding books too fast. Try again in a minute.", con los valores conservados y sin escribir ni descargar nada.
+   - Las llamadas bloqueadas también cuentan dentro de la ventana, que no se extiende. Si la base falla al contar una búsqueda, se deja pasar (la base ya es necesaria para la sesión).
+8. **Alta idempotente.** Cada render del formulario genera un `submissionToken` aleatorio (campo oculto). `createBook` lo guarda en `book.submission_token`, con índice único `(user_id, submission_token)`. Un segundo envío con el mismo token no crea nada y redirige a `/library`: si el primero ya terminó se detecta antes de descargar; si sigue en curso, decide el índice único (se borra el archivo de portada del segundo y se redirige). Los errores de validación no consumen el token: el formulario vuelve con el mismo, y el reenvío corregido funciona una vez. Los libros anteriores tienen el token en `NULL`.
+9. **Logs de fallas de portada** con `console.error` y solo resúmenes seguros: la descarga registra "Cover download failed: Could not download the cover (<motivo> at <host>)" (motivo: `status 404`, `timeout`, `too large`, `redirect not allowed`, nombre del error; host: uno de la lista permitida), y la decodificación "Cover decode failed" / "Upload decode failed" con `errorSummary`. Nunca URLs con query, rutas de archivo, tokens ni datos del usuario.
+10. **Límite de cuerpo.** `experimental.serverActions.bodySizeLimit: "6mb"` es global (lo necesitan las cargas de portadas) y `/sign-in` y `/sign-up` son públicos. Con un proxy, Next copia y guarda en memoria el cuerpo de cada request hasta `experimental.proxyClientMaxBodySize`; pasado ese tamaño deja de leer, registra una advertencia y sigue con el cuerpo parcial. Está en `6mb` (el default es 10 MB): es el mínimo que no recorta una carga de portada de 5 MB más el multipart, igual al límite de Server Actions. Después, `src/proxy.ts` responde 413 a los POST a `/sign-in` y `/sign-up` con `Content-Length` mayor a 64 KB o ausente (chunked). **El 413 llega después de esa lectura:** un cliente anónimo puede hacer que el servidor guarde hasta 6 MB por request antes del rechazo. El límite real antes de leer el cuerpo va en Traefik (ver "Chequeo de deploy: límite de cuerpo").
+11. **Errores de base en `createBook`** (comprobación del token y del límite): se registra solo `errorSummary` (nunca la query ni sus parámetros, que llevan el id de usuario) y la persona ve "We couldn't save the book. Try again." con los valores conservados y nada escrito. Si falla el conteo de una búsqueda, la búsqueda sigue (`Search limit failed: <código>` en el log).
+
 ## Entorno
 
 ```
@@ -174,6 +185,13 @@ La app asume **exactamente un proxy inverso** (Traefik de Dokploy) delante, y qu
 2. Si el log muestra `No x-real-ip header...`, la app está recibiendo tráfico sin pasar por el proxy: corregir antes de abrir al público.
 
 No se pudo verificar el comportamiento de Traefik desde este entorno; el chequeo es la forma de confirmarlo en el servidor.
+
+### Chequeo de deploy: límite de cuerpo
+
+Next no puede rechazar un cuerpo antes de leerlo (ver regla 10), así que el tope de verdad para `/sign-in` y `/sign-up` se pone en Traefik: en Dokploy, un middleware `buffering` con `maxRequestBodyBytes` de unos 64 KB (65536) en un router que cubra solo esas dos rutas (`PathPrefix(`/sign-in`) || PathPrefix(`/sign-up`)`); el resto de la app conserva su límite de 6 MB por las cargas.
+
+1. Mandar `curl -s -o /dev/null -w '%{http_code}' -X POST --data-binary @<archivo de 1 MB> https://<dominio>/sign-in` y comprobar que responde 413 desde Traefik (sin que el log de la app registre la advertencia de `proxyClientMaxBodySize`).
+2. Comprobar que un inicio de sesión normal y una carga de portada de 5 MB en `/library/new` siguen funcionando.
 
 ## Riesgos aceptados
 

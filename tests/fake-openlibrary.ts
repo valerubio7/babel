@@ -14,12 +14,17 @@ const png = await sharp({ create: { width: 300, height: 450, channels: 3, backgr
 
 globalThis.fetch = (async (input: Request | string | URL, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
+  if (process.env.FAKE_OL_REQUESTS && /openlibrary\.org$/.test(url.hostname)) {
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    appendFileSync(process.env.FAKE_OL_REQUESTS, `${JSON.stringify({ url: String(url), ua: headers.get("user-agent") })}\n`); // every request with its User-Agent
+  }
   if (url.hostname === "openlibrary.org" && url.pathname === "/search.json") {
     const q = (url.searchParams.get("q") ?? "").toLowerCase();
     if (q === "unavailable") return new Response("boom", { status: 500 });
     return Response.json({ docs: DOCS[q] ?? [] });
   }
   if (url.hostname === "covers.openlibrary.org") {
+    if (url.pathname.startsWith("/b/id/1404-")) return new Response("missing", { status: 404 });
     if (process.env.FAKE_OL_LOG) appendFileSync(process.env.FAKE_OL_LOG, `${url}\n`); // lets a test prove a cover was (not) requested
     return new Response(png, { headers: { "content-type": "image/png" } });
   }

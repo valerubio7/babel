@@ -7,6 +7,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
@@ -29,10 +30,11 @@ export const book = pgTable(
     coverKey: text("cover_key").notNull(),
     coverWidth: integer("cover_width").notNull(),
     coverHeight: integer("cover_height").notNull(),
+    submissionToken: text("submission_token"), // one-time token of the add-book form: a second post with it creates nothing (null for older books)
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("book_user_id_created_at_idx").on(t.userId, t.createdAt)],
+  (t) => [index("book_user_id_created_at_idx").on(t.userId, t.createdAt), uniqueIndex("book_user_id_submission_token_idx").on(t.userId, t.submissionToken)],
 );
 
 export const author = pgTable(

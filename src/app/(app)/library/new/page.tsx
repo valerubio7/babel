@@ -1,11 +1,17 @@
+import { randomUUID } from "node:crypto";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { requireSession } from "@/lib/auth";
-import { OpenLibraryError, QueryError, searchEditions, type EditionCandidate } from "@/lib/openlibrary";
+import { coverPreviewUrl, isCoverId, OpenLibraryError, QueryError, searchEditions, type EditionCandidate } from "@/lib/openlibrary";
+import { SEARCH_LIMITED_HEADER } from "@/lib/rate-limit";
 import { AddBookForm } from "@/features/books/components/AddBookForm";
 import { EditionCard } from "@/features/books/components/EditionCard";
 import { AppHeader } from "../AppHeader";
 
 export const instant = false; // per-request session and search params
+
+class LimitError extends Error {}
+const RELOAD_NOTE = "We couldn't reload this edition's details. Fill them in or search again.";
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -15,19 +21,27 @@ export default async function NewBookPage({ searchParams }: PageProps<"/library/
   const q = first(params.q);
   const pick = first(params.pick);
   const manual = first(params.manual) === "1";
+  const limited = (await headers()).get(SEARCH_LIMITED_HEADER) === "1";
+  const submissionToken = randomUUID(); // one per render of the form; a re-render after an error keeps the one that was posted
 
   let candidates: EditionCandidate[] = [];
   let problem: string | null = null;
   if (q !== undefined && !manual) {
     try {
+      if (limited) throw new LimitError(); // counted once per request in the proxy: Next renders this page twice
       candidates = await searchEditions(q);
     } catch (error) {
       if (error instanceof QueryError) problem = error.message;
+      else if (error instanceof LimitError) problem = "Too many searches. Try again in a minute.";
       else if (error instanceof OpenLibraryError) problem = "Search is unavailable right now. Try again in a moment.";
       else throw error;
     }
   }
-  const picked = candidates.find((c) => String(c.coverId) === pick); // an unknown pick is ignored
+  let picked = candidates.find((c) => String(c.coverId) === pick);
+  // The search failed (or was limited) or no longer lists the pick: keep the form, built from the cover id alone, instead of losing it.
+  const pickId = pick !== undefined && /^[1-9]\d{0,15}$/.test(pick) && isCoverId(Number(pick)) ? Number(pick) : null; // anything else is ignored
+  const reloadFailed = !manual && !picked && pickId !== null;
+  if (reloadFailed) picked = { coverId: pickId, title: "", authors: [], coverPreviewUrl: coverPreviewUrl(pickId) };
   const manualHref = `/library/new?${new URLSearchParams(q === undefined ? { manual: "1" } : { q, manual: "1" })}`;
   const isIsbn = /^(?:\d{13}|\d{9}[\dX])$/.test((q ?? "").replace(/[\s-]/g, "").toUpperCase()); // same rule as the search
   const backHref = q?.trim() ? `/library/new?${new URLSearchParams({ q })}` : "/library/new";
@@ -50,13 +64,13 @@ export default async function NewBookPage({ searchParams }: PageProps<"/library/
           <div className="mt-s3 rounded-band border border-line bg-surface p-s7 max-[760px]:mt-0 max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0">
             {manual && (
               <section aria-label="Add a book manually">
-                <AddBookForm initialTitle={isIsbn ? "" : (q ?? "").trim()} backHref={backHref} />
+                <AddBookForm initialTitle={isIsbn ? "" : (q ?? "").trim()} backHref={backHref} submissionToken={submissionToken} />
               </section>
             )}
 
             {!manual && picked && (
               <section aria-label="Selected edition">
-                <AddBookForm key={picked.coverId} candidate={picked} changeHref={changeHref} />
+                <AddBookForm key={picked.coverId} candidate={picked} changeHref={changeHref} submissionToken={submissionToken} note={reloadFailed ? RELOAD_NOTE : undefined} />
               </section>
             )}
 

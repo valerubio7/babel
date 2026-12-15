@@ -89,8 +89,8 @@ test("picked edition: form prefilled in order with one extra author row; Pending
   expect(html).toContain("Save book");
 });
 
-test("an unknown pick is ignored", async () => {
-  const { res, html } = await page("/library/new?q=Rayuela&pick=999");
+test("a pick that is not a cover id is ignored (a valid id missing from the results gets the form with a note: hardening.test.ts)", async () => {
+  const { res, html } = await page("/library/new?q=Rayuela&pick=abc");
   expect(res.status).toBe(200);
   expect(html).not.toContain("Edit and save");
   expect(html).toContain('aria-label="Rayuela, by Julio Cortázar"');

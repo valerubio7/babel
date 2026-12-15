@@ -2,12 +2,14 @@
 
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { author, book, bookAuthor } from "@/db/schema";
 import { errorSummary, requireSession } from "@/lib/auth";
 import { processCover, processUpload, saveCover } from "@/lib/covers";
-import { fetchCover } from "@/lib/openlibrary";
+import { fetchCover, OpenLibraryError } from "@/lib/openlibrary";
+import { overLimit, SAVE_LIMIT } from "@/lib/rate-limit";
 import { deleteFile } from "@/lib/storage";
 
 export type CreateBookState = {
@@ -16,9 +18,12 @@ export type CreateBookState = {
   /** Whole-form message (cover download, database). */
   error?: string;
   /** What was submitted, so the form re-renders with the user's values. */
-  values?: { coverId: string; title: string; authors: string[]; status: string; format: string; uploaded: boolean };
+  values?: { coverId: string; title: string; authors: string[]; status: string; format: string; uploaded: boolean; submissionToken: string };
 };
 
+const SAVE_LIMIT_ERROR = "You're adding books too fast. Try again in a minute.";
+const TOKEN_INDEX = "book_user_id_submission_token_idx";
+const TOKEN = /^[0-9a-f-]{36}$/; // a random UUID made when the form was rendered
 const COVER_ERROR = "We couldn't get that cover. Try another edition.";
 const MAX_UPLOAD = 5 * 1024 * 1024;
 const NEITHER_ERROR = "Choose an edition or upload a cover image.";
@@ -71,6 +76,7 @@ export async function createBook(_prev: CreateBookState, formData: FormData): Pr
     status: str(raw.status),
     format: str(raw.format),
     uploaded: hasUpload,
+    submissionToken: TOKEN.test(str(formData.get("submissionToken"))) ? str(formData.get("submissionToken")) : "", // kept on a re-render, so a corrected resubmit still counts as the same submission
   };
 
   const parsed = schema.safeParse(raw);
@@ -85,18 +91,41 @@ export async function createBook(_prev: CreateBookState, formData: FormData): Pr
   }
   const input = parsed.data;
 
+  // Idempotent create: a token already used by this user means the first submission stands. Validation errors above never reach here, so they don't consume it.
+  const token = values.submissionToken || null;
+  let duplicate = false;
+  let limited = false;
+  try {
+    duplicate = !!token && (await db.select({ id: book.id }).from(book).where(and(eq(book.userId, user.id), eq(book.submissionToken, token))).limit(1)).length > 0;
+    limited = !duplicate && (await overLimit(SAVE_LIMIT, user.id));
+  } catch (error) {
+    console.error("Save pre-check failed:", errorSummary(error)); // never the error itself: it carries the query and its params
+    return { error: "We couldn't save the book. Try again.", values };
+  }
+  if (duplicate) redirect("/library");
+  if (limited) return { error: SAVE_LIMIT_ERROR, values };
+
   let cover: Awaited<ReturnType<typeof processCover>>;
   if (hasUpload) {
     if (uploadBytes!.byteLength > MAX_UPLOAD) return { errors: { cover: [SIZE_ERROR] }, values };
     try {
       cover = await processUpload(uploadBytes!);
-    } catch {
+    } catch (error) {
+      console.error("Upload decode failed:", errorSummary(error));
       return { errors: { cover: [FORMAT_ERROR] }, values };
     }
   } else {
+    let original: Uint8Array;
     try {
-      cover = await processCover(await fetchCover(coverId!.data!));
-    } catch {
+      original = await fetchCover(coverId!.data!);
+    } catch (error) {
+      console.error("Cover download failed:", error instanceof OpenLibraryError ? error.message : errorSummary(error)); // the message names status/host only
+      return { error: COVER_ERROR, values };
+    }
+    try {
+      cover = await processCover(original);
+    } catch (error) {
+      console.error("Cover decode failed:", errorSummary(error));
       return { error: COVER_ERROR, values };
     }
   }
@@ -127,12 +156,16 @@ export async function createBook(_prev: CreateBookState, formData: FormData): Pr
         coverKey,
         coverWidth: cover.width,
         coverHeight: cover.height,
+        submissionToken: token,
       });
       await tx.insert(bookAuthor).values(input.authors.map((name, position) => ({ bookId, authorId: idOf.get(name)!, position })));
     });
   } catch (error) {
-    console.error("Saving the book failed:", errorSummary(error));
+    const cause = (error as { cause?: { code?: string; constraint_name?: string } }).cause;
+    const duplicate = cause?.code === "23505" && cause.constraint_name === TOKEN_INDEX; // a concurrent post with the same token won
+    if (!duplicate) console.error("Saving the book failed:", errorSummary(error));
     await deleteFile(coverKey.split("/")).catch(() => {}); // no orphan file
+    if (duplicate) redirect("/library");
     return { error: "We couldn't save the book. Try again.", values };
   }
   redirect("/library");

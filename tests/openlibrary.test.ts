@@ -191,3 +191,63 @@ test("fetchCover enforces 5 MB while streaming, even when Content-Length lies or
   stub(() => new Response(bytesOf(10), { headers: { "content-length": String(MAX + 1) } }));
   await expect(fetchCover(1)).rejects.toBeInstanceOf(OpenLibraryError); // honest oversize header: fail early
 });
+
+// --- hardening ---
+
+const UA = "Babel/1.0 (+http://localhost:3000)";
+const uaOf = (c: Call) => (c.init?.headers as Record<string, string>)["user-agent"];
+
+test("search and cover requests carry Babel/1.0 (+<origin of BETTER_AUTH_URL>) as User-Agent, never anything personal", async () => {
+  const saved = process.env.BETTER_AUTH_URL; // later test files spawn the app with this environment
+  process.env.BETTER_AUTH_URL = "http://localhost:3000/some/path";
+  try {
+    stub((url) => (url.pathname === "/search.json" ? json({ docs: [] }) : new Response(new Uint8Array(3))));
+    await searchEditions("Rayuela");
+    await fetchCover(1001);
+  } finally {
+    if (saved === undefined) delete process.env.BETTER_AUTH_URL;
+    else process.env.BETTER_AUTH_URL = saved;
+  }
+  expect(calls.map(uaOf)).toEqual([UA, UA]);
+});
+
+test("every redirect response body is cancelled before the next hop is requested", async () => {
+  const cancelled: number[] = [];
+  const hop = (to: string, id: number) =>
+    new Response(new ReadableStream({ cancel: () => void cancelled.push(id) }), { status: 302, headers: { location: to } });
+  const seenCancelled: number[] = [];
+  stub((url) => {
+    seenCancelled.push(cancelled.length); // how many bodies were released when this hop was requested
+    if (url.hostname === "covers.openlibrary.org") return hop("https://archive.org/download/x", 1);
+    if (url.hostname === "archive.org") return hop("https://ia801400.us.archive.org/view", 2);
+    return new Response(new Uint8Array(3));
+  });
+  await fetchCover(1001);
+  expect(seenCancelled).toEqual([0, 1, 2]);
+  expect(cancelled).toEqual([1, 2]);
+});
+
+test("a failed cover download says why (status, timeout, size, refused redirect) and the allow-listed host, never the URL", async () => {
+  const reason = async () => (await fetchCover(1001).catch((e: Error) => e)) as Error;
+  stub(() => new Response("no", { status: 404 }));
+  expect((await reason()).message).toBe("Could not download the cover (status 404 at covers.openlibrary.org)");
+  stub(() => redirect("https://evil.example/x?token=secret"));
+  const refused = await reason();
+  expect(refused).toBeInstanceOf(OpenLibraryError);
+  expect(refused.message).toBe("Could not download the cover (redirect not allowed at covers.openlibrary.org)");
+  stub(() => new Response(new Uint8Array(5 * 1024 * 1024 + 1)));
+  expect((await reason()).message).toBe("Could not download the cover (too large at covers.openlibrary.org)");
+  stub(() => Promise.reject(new DOMException("timed out for https://covers.openlibrary.org/x?secret=1", "TimeoutError")));
+  expect((await reason()).message).toBe("Could not download the cover (timeout at covers.openlibrary.org)");
+  stub(() => Promise.reject(new TypeError("fetch failed https://covers.openlibrary.org/x?secret=1")));
+  expect((await reason()).message).toBe("Could not download the cover (TypeError at covers.openlibrary.org)");
+});
+
+test("the body of an error response is cancelled before the failure is thrown (search and cover)", async () => {
+  let cancelled = 0;
+  const bad = () => new Response(new ReadableStream({ cancel: () => void cancelled++ }), { status: 500 });
+  stub(bad);
+  await expect(searchEditions("Rayuela")).rejects.toBeInstanceOf(OpenLibraryError);
+  await expect(fetchCover(1001)).rejects.toBeInstanceOf(OpenLibraryError);
+  expect(cancelled).toBe(2);
+});

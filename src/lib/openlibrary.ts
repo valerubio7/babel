@@ -23,6 +23,17 @@ const COVERS_HOST = "covers.openlibrary.org";
 const REDIRECT_HOSTS = /^(?:covers\.openlibrary\.org|archive\.org|(?:ia|dn)\d+\.[a-z]{2}\.archive\.org)$/;
 const ISBN = /^(?:\d{13}|\d{9}[\dX])$/;
 
+/** Identifies us to Open Library (their API terms ask for it): the public origin, never a personal contact. */
+function userAgent() {
+  try {
+    return `Babel/1.0 (+${new URL(process.env.BETTER_AUTH_URL!).origin})`;
+  } catch {
+    return "Babel/1.0";
+  }
+}
+
+export const coverPreviewUrl = (coverId: number) => `https://${COVERS_HOST}/b/id/${coverId}-M.jpg`;
+
 export async function searchEditions(query: string): Promise<EditionCandidate[]> {
   const q = query.trim();
   if (!q || q.length > MAX_QUERY) throw new QueryError(`Enter between 1 and ${MAX_QUERY} characters.`);
@@ -34,8 +45,11 @@ export async function searchEditions(query: string): Promise<EditionCandidate[]>
 
   let docs: unknown;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) throw new Error(`status ${res.status}`);
+    const res = await fetch(url, { headers: { "user-agent": userAgent() }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw new Error(`status ${res.status}`);
+    }
     docs = ((await res.json()) as { docs?: unknown } | null)?.docs;
   } catch {
     throw new OpenLibraryError("Open Library search failed");
@@ -49,34 +63,48 @@ export async function searchEditions(query: string): Promise<EditionCandidate[]>
     if (!isCoverId(coverId) || seen.has(coverId) || typeof doc.title !== "string" || !doc.title.trim()) continue;
     seen.add(coverId);
     const authors = Array.isArray(doc.author_name) ? doc.author_name.filter((a): a is string => typeof a === "string" && !!a.trim()) : [];
-    out.push({ coverId, title: doc.title.trim(), authors, coverPreviewUrl: `https://${COVERS_HOST}/b/id/${coverId}-M.jpg` });
+    out.push({ coverId, title: doc.title.trim(), authors, coverPreviewUrl: coverPreviewUrl(coverId) });
   }
   return out;
 }
 
-const isCoverId = (id: unknown): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0;
+export const isCoverId = (id: unknown): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0;
 
-/** Original bytes of an Open Library cover. Redirects are followed by hand, only inside the allow-list. */
+/** A reason that is safe to log: it names a status, a limit or a rule, never a URL or a message from a library. */
+class Refused extends Error {}
+
+/**
+ * Original bytes of an Open Library cover. Redirects are followed by hand, only inside the allow-list.
+ * On failure the OpenLibraryError message says why and at which allow-listed host (for the server log), never the URL.
+ */
 export async function fetchCover(coverId: number): Promise<Uint8Array> {
   if (!isCoverId(coverId)) throw new OpenLibraryError("Invalid cover id");
   let url = new URL(`https://${COVERS_HOST}/b/id/${coverId}-L.jpg?default=false`); // default=false: 404 instead of a 1x1 placeholder
+  let host = COVERS_HOST; // the last host we accepted: a refused redirect target is never named
   const signal = AbortSignal.timeout(TIMEOUT_MS); // one deadline for the whole chain and the body
   try {
     for (let hops = 0; ; hops++) {
-      const res = await fetch(url, { redirect: "manual", signal });
+      const res = await fetch(url, { redirect: "manual", headers: { "user-agent": userAgent() }, signal });
       if (res.status >= 300 && res.status < 400) {
+        await res.body?.cancel(); // release the connection before the next hop
         const location = res.headers.get("location");
-        if (!location || hops >= MAX_REDIRECTS) throw new Error("bad redirect");
+        if (!location || hops >= MAX_REDIRECTS) throw new Refused("bad redirect");
         url = new URL(location, url);
         const { protocol, username, password, port, hostname } = url;
-        if (protocol !== "https:" || username || password || port || !REDIRECT_HOSTS.test(hostname)) throw new Error("redirect not allowed");
+        if (protocol !== "https:" || username || password || port || !REDIRECT_HOSTS.test(hostname)) throw new Refused("redirect not allowed");
+        host = hostname;
         continue;
       }
-      if (!res.ok || !res.body) throw new Error(`status ${res.status}`);
+      if (!res.ok || !res.body) {
+        await res.body?.cancel();
+        throw new Refused(`status ${res.status}`);
+      }
       return await readLimited(res);
     }
-  } catch {
-    throw new OpenLibraryError("Could not download the cover");
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "unknown";
+    const reason = error instanceof Refused ? error.message : name === "TimeoutError" || name === "AbortError" ? "timeout" : name;
+    throw new OpenLibraryError(`Could not download the cover (${reason} at ${host})`);
   }
 }
 
@@ -84,7 +112,7 @@ export async function fetchCover(coverId: number): Promise<Uint8Array> {
 async function readLimited(res: Response) {
   if (Number(res.headers.get("content-length")) > MAX_COVER_BYTES) {
     await res.body!.cancel();
-    throw new Error("too large");
+    throw new Refused("too large");
   }
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -95,7 +123,7 @@ async function readLimited(res: Response) {
     size += value.byteLength;
     if (size > MAX_COVER_BYTES) {
       await reader.cancel();
-      throw new Error("too large");
+      throw new Refused("too large");
     }
     chunks.push(value);
   }

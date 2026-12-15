@@ -41,7 +41,21 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // same limit createBook enforces on t
  * The card body once an edition is picked (`candidate`, optional own image) or on the manual path (`candidate` absent, image required):
  * header, form grid and footer. A plain form post works without JavaScript; useActionState adds in-place errors and the preview of a chosen file.
  */
-export function AddBookForm({ candidate, initialTitle = "", changeHref, backHref }: { candidate?: EditionCandidate; initialTitle?: string; changeHref?: string; backHref?: string }) {
+export function AddBookForm({
+  candidate,
+  initialTitle = "",
+  changeHref,
+  backHref,
+  submissionToken,
+  note,
+}: {
+  candidate?: EditionCandidate;
+  initialTitle?: string;
+  changeHref?: string;
+  backHref?: string;
+  submissionToken: string;
+  note?: string;
+}) {
   const [state, formAction, pending] = useActionState<CreateBookState, FormData>(createBook, {});
   const hydrated = useSyncExternalStore(noop, () => true, () => false); // add/remove only exist with JS
   const v = state.values;
@@ -98,8 +112,9 @@ export function AddBookForm({ candidate, initialTitle = "", changeHref, backHref
           <div className="min-w-0">
             <p className="auth-kicker mb-s3">Your edition</p>
             <h1 id="edit-title" className="font-serif text-title-sm max-[760px]:text-section-sm">
-              {candidate.title}
+              {candidate.title || "Add this edition"}
             </h1>
+            {note && <p className="mt-s2 font-sans text-meta text-ink">{note}</p>}
             {candidate.authors.length > 0 && <p className="mt-s2 font-sans text-meta text-muted">{candidate.authors.join(", ")}</p>}
             {changeHref && (
               <Link href={changeHref} prefetch={false} className="auth-link">
@@ -135,6 +150,7 @@ export function AddBookForm({ candidate, initialTitle = "", changeHref, backHref
           <span>{state.error}</span>
         </p>
       )}
+      <input type="hidden" name="submissionToken" value={v?.submissionToken || submissionToken} />
       {candidate && <input type="hidden" name="coverId" value={v?.coverId ?? candidate.coverId} />}
 
       <div className="mt-s6 grid grid-cols-2 gap-x-s6 gap-y-s5 max-[760px]:grid-cols-1">

@@ -77,6 +77,7 @@ beforeEach(async () => {
   const { book, author } = await import("../src/db/schema");
   await db.delete(book);
   await db.delete(author);
+  await db.delete((await import("../src/db/schema")).rateLimit); // this file saves more than 10 books a minute as one user
   await rm(dir, { recursive: true, force: true });
   await writeFile(log, "");
 });
