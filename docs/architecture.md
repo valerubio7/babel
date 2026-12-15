@@ -188,7 +188,7 @@ No se pudo verificar el comportamiento de Traefik desde este entorno; el chequeo
 
 ### Chequeo de deploy: límite de cuerpo
 
-Next no puede rechazar un cuerpo antes de leerlo (ver regla 10), así que el tope de verdad para `/sign-in` y `/sign-up` se pone en Traefik: en Dokploy, un middleware `buffering` con `maxRequestBodyBytes` de unos 64 KB (65536) en un router que cubra solo esas dos rutas (`PathPrefix(`/sign-in`) || PathPrefix(`/sign-up`)`); el resto de la app conserva su límite de 6 MB por las cargas.
+Next no puede rechazar un cuerpo antes de leerlo (ver regla 10), así que el tope de verdad para `/sign-in` y `/sign-up` se pone en Traefik: en Dokploy, un middleware `buffering` con `maxRequestBodyBytes` de unos 64 KB (65536) en un router que cubra solo esas dos rutas (`PathPrefix(`/sign-in`) || PathPrefix(`/sign-up`)`); el resto de la app conserva su límite de 6 MB por las cargas. Ojo: el proxy también cubre `/library/*`, así que un POST anónimo a esas rutas se lee hasta 6 MB antes de que el proxy lo mande a `/sign-in`. Si eso preocupa, Traefik puede exigir la cookie de sesión (`HeaderRegexp` sobre `Cookie`) para los POST a `/library/*` o aplicarles el mismo `buffering` de 6 MB.
 
 1. Mandar `curl -s -o /dev/null -w '%{http_code}' -X POST --data-binary @<archivo de 1 MB> https://<dominio>/sign-in` y comprobar que responde 413 desde Traefik (sin que el log de la app registre la advertencia de `proxyClientMaxBodySize`).
 2. Comprobar que un inicio de sesión normal y una carga de portada de 5 MB en `/library/new` siguen funcionando.
