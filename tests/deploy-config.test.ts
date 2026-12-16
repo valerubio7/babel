@@ -118,3 +118,16 @@ test("docs/deploy.md does not promise that Dokploy keeps the old version without
   expect(doc).toContain("start-first");
   expect(doc).toContain("Rollback Settings");
 });
+
+test("a malformed BETTER_AUTH_URL names the variable instead of a bare 'Invalid URL'", async () => {
+  const { readAuthConfig } = await import("../src/lib/auth-config");
+  expect(() => readAuthConfig({ BETTER_AUTH_SECRET: "x", BETTER_AUTH_URL: "babel.example.com", NODE_ENV: "production" })).toThrow(/BETTER_AUTH_URL is not a valid URL/);
+});
+
+test("the healthcheck grace period covers migrations, and the guide's Swarm copy matches the Dockerfile", async () => {
+  const df = await Bun.file("Dockerfile").text();
+  const seconds = Number(df.match(/--start-period=(\d+)s/)?.[1]);
+  expect(seconds).toBeGreaterThanOrEqual(300);
+  const md = await Bun.file("docs/deploy.md").text();
+  expect(md).toContain(`"StartPeriod":${seconds * 1_000_000_000}`);
+});

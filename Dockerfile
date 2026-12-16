@@ -35,7 +35,8 @@ VOLUME /data/covers
 USER bun
 EXPOSE 3000
 # No curl/wget in the image: the health check uses Bun itself. Swarm (Dokploy) uses it to decide whether a new version is up.
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
+# start-period covers migrations, which run before the server listens: failures inside it don't count.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=300s --retries=3 \
   CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/sign-in').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 # Migrate first (it also validates the auth variables); if it fails the container exits non-zero and never starts the server.
 CMD ["sh", "-c", "bun run db:migrate:prod && exec bun --bun next start"]

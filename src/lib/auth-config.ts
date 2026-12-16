@@ -14,7 +14,13 @@ export function readAuthConfig(env: Record<string, string | undefined> = process
   if (!baseURL) {
     throw new Error("BETTER_AUTH_URL is not set. Use the public URL of the app (https://<your domain> in production, http://localhost:3000 in development).");
   }
-  const { protocol, hostname } = new URL(baseURL);
+  let url: URL;
+  try {
+    url = new URL(baseURL);
+  } catch {
+    throw new Error(`BETTER_AUTH_URL is not a valid URL (got ${baseURL}); include the scheme, e.g. https://<your domain>.`);
+  }
+  const { protocol, hostname } = url;
   const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
   if (env.NODE_ENV === "production" && protocol !== "https:" && !isLocalHost) {
     throw new Error(`BETTER_AUTH_URL must be https in production (got ${baseURL}); otherwise the session cookie is not Secure.`);

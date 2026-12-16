@@ -56,7 +56,7 @@ Dokploy despliega con Docker Swarm. La versión anterior solo sigue en marcha si
 
 - **Health Check:** la imagen ya trae uno (`HEALTHCHECK` en el `Dockerfile`), que Swarm usa si no lo pisás. Si querés cargarlo a mano en Dokploy:
   ```json
-  {"Test":["CMD","bun","-e","fetch('http://127.0.0.1:3000/sign-in').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"],"Interval":15000000000,"Timeout":5000000000,"StartPeriod":30000000000,"Retries":3}
+  {"Test":["CMD","bun","-e","fetch('http://127.0.0.1:3000/sign-in').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"],"Interval":15000000000,"Timeout":5000000000,"StartPeriod":300000000000,"Retries":3}
   ```
 - **Update Config:**
   ```json
@@ -104,7 +104,7 @@ http:
         certResolver: letsencrypt
 ```
 
-Notas honestas: los nombres (`websecure`, `letsencrypt`, el nombre del servicio) son los del Dokploy por defecto pero **verificalos en tu versión**; no pude probar Traefik desde este entorno. Sobre los POST anónimos a `/library/*` (se leen hasta 6 MB antes de pasar a `/sign-in`): si preocupa, repetí el patrón con `maxRequestBodyBytes: 6291456` en un router para `PathPrefix(`/library`)` o exigí la cookie de sesión con `HeaderRegexp` sobre `Cookie`. Para empezar es aceptable dejarlo así.
+Notas honestas: los nombres (`websecure`, `letsencrypt`, el nombre del servicio) son los del Dokploy por defecto pero **verificalos en tu versión**; no pude probar Traefik desde este entorno. Sobre los POST anónimos a `/library/*` (se leen hasta 6 MB antes de pasar a `/sign-in`): si preocupa, repetí el patrón con `maxRequestBodyBytes: 6291456` en un router con la regla ``PathPrefix(`/library`)`` o exigí la cookie de sesión con `HeaderRegexp` sobre `Cookie`. Para empezar es aceptable dejarlo así.
 
 ## 7. Backups de las portadas
 
