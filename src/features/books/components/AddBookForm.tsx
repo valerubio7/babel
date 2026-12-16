@@ -9,24 +9,24 @@ import { PREVIEW } from "./EditionCard";
 import { StatusIcon } from "./StatusIcon";
 
 const noop = () => () => {};
-const STATUSES = [
+export const STATUSES = [
   ["pending", "Pending"],
   ["reading", "Reading"],
   ["finished", "Finished"],
 ] as const;
-const FORMATS = [
+export const FORMATS = [
   ["physical", "Physical"],
   ["digital", "Digital"],
 ] as const;
 
-const GHOST = "btn-ghost px-s4";
-const REMOVE = "min-h-11 cursor-pointer px-s2 font-sans text-meta text-muted underline underline-offset-4 hover:text-accent";
-const SEG = "inline-flex flex-wrap gap-s1 rounded-control bg-band p-s1 max-[760px]:flex";
-const CHIP =
+export const GHOST = "btn-ghost px-s4";
+export const REMOVE = "min-h-11 cursor-pointer px-s2 font-sans text-meta text-muted underline underline-offset-4 hover:text-accent";
+export const SEG = "inline-flex flex-wrap gap-s1 rounded-control bg-band p-s1 max-[760px]:flex";
+export const CHIP =
   "inline-flex min-h-11 cursor-pointer items-center gap-s2 rounded-control px-s4 font-sans text-meta text-muted hover:text-ink " +
   "has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent max-[760px]:flex-1 max-[760px]:justify-center";
 
-function FieldError({ id, messages }: { id: string; messages?: string[] }) {
+export function FieldError({ id, messages }: { id: string; messages?: string[] }) {
   return messages?.length ? (
     <p id={id} className="mt-s2 font-sans text-meta font-semibold text-ink">
       {messages.join(" ")}
@@ -34,8 +34,8 @@ function FieldError({ id, messages }: { id: string; messages?: string[] }) {
   ) : null;
 }
 
-const UPLOAD_HINT = "JPEG, PNG, WebP, AVIF or GIF, up to 5 MB.";
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // same limit createBook enforces on the server
+export const UPLOAD_HINT = "JPEG, PNG, WebP, AVIF or GIF, up to 5 MB.";
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // same limit createBook enforces on the server
 
 /**
  * The card body once an edition is picked (`candidate`, optional own image) or on the manual path (`candidate` absent, image required):

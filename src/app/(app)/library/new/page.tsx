@@ -121,7 +121,7 @@ export default async function NewBookPage({ searchParams }: PageProps<"/library/
                     <ul className="mt-s4 list-none border-b border-line">
                       {candidates.map((c) => (
                         <li key={c.coverId}>
-                          <EditionCard candidate={c} q={q!} />
+                          <EditionCard candidate={c} href={`/library/new?${new URLSearchParams({ q: q!, pick: String(c.coverId) })}`} />
                         </li>
                       ))}
                     </ul>

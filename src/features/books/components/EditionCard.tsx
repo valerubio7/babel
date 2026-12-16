@@ -9,11 +9,11 @@ export const PREVIEW =
 
 export const editionLabel = (c: EditionCandidate) => `${c.title}${c.authors.length ? `, by ${c.authors.join(", ")}` : ""}`;
 
-/** One compact row of the results list. A plain link, so choosing an edition works without JavaScript. */
-export function EditionCard({ candidate, q }: { candidate: EditionCandidate; q: string }) {
+/** One compact row of the results list. A plain link to `href` (where picking this edition leads), so choosing works without JavaScript. */
+export function EditionCard({ candidate, href }: { candidate: EditionCandidate; href: string }) {
   return (
     <Link
-      href={`/library/new?${new URLSearchParams({ q, pick: String(candidate.coverId) })}`}
+      href={href}
       prefetch={false}
       scroll={false}
       aria-label={editionLabel(candidate)}

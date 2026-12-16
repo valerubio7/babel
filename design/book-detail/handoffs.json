@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "chosen": "01-bookplate-page.html",
+  "chosen": "04-bookplate-floating.html",
   "handoffs": {
     "01-bookplate-page.html": {
       "status": "sent",
@@ -9,6 +9,15 @@
       "startedAt": null,
       "implementedAt": null,
       "feature": "odd/tasks/book-detail.md"
+    },
+    "04-bookplate-floating.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-16T02:20:11.071Z",
+      "startedAt": "2026-12-16T03:11:48.967Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/book-detail.md",
+      "note": "T2b: floating window via intercepting routes + full page on direct load."
     }
   }
 }
