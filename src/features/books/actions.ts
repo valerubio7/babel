@@ -277,7 +277,7 @@ async function pruneAuthors(tx: Tx, userId: string) {
   await tx.execute(sql`DELETE FROM author WHERE user_id = ${userId} AND NOT EXISTS (SELECT 1 FROM book_author WHERE book_author.author_id = author.id)`);
 }
 
-/** Delete from a form (`bookId`): the row (book_author cascades), then its cover file after the commit. Unknown or another user's book → `NOT_FOUND`, nothing deleted. */
+/** Delete from a form (`bookId`): the row (book_author cascades) and, in the same transaction, the user's authors no book references any more; then its cover file after the commit. Unknown or another user's book → `NOT_FOUND`, nothing deleted. */
 export async function deleteBook(_prev: BookActionState, formData: FormData): Promise<BookActionState> {
   const { user } = await requireSession();
   const bookId = bookIdSchema.safeParse(formData.get("bookId"));
