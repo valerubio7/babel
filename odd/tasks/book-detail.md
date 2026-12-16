@@ -14,7 +14,7 @@ Branch: `feat/book-detail` (stacked on `feat/hardening`). Delivery strategy: `as
 ## Tasks
 
 - [x] T1 — S1–S4 — 3 detail directions in `design/book-detail/` (Ex libris) — worker — commit: this commit (design: add book detail directions)
-- [ ] T2a — S1, S3, S5 — backend: `getBook`, `updateStatus`, `updateBook` (incl. cover change by upload or another edition), `deleteBook` (row + cover file), tests — worker (Risk: item 1, item 2) — commit: _pending_
+- [x] T2a — S1, S3, S5 — backend: `getBook`, `updateStatus`, `updateBook` (incl. cover change by upload or another edition), `deleteBook` (row + cover file), tests — worker (Risk: item 1, item 2) — commit: see L6
 - [ ] T2b — S1–S4 — `/library/[bookId]` page per `book-detail/01-bookplate-page.html` (detail, one-click status, in-place edit, delete confirmation) — worker — commit: _pending_
 - [ ] T3 — independent verification — gentle-ai-verify — commit: none
 
@@ -24,3 +24,5 @@ Branch: `feat/book-detail` (stacked on `feat/hardening`). Delivery strategy: `as
 - **L2** (user answers): reading dates "Solo el estado actual"; cover on edit "Sí"; design "Sí, direcciones primero". `docs/product.md` open question updated accordingly.
 - **L3** (T1): design directions in `design/book-detail/` — 01-bookplate-page (full page, in-place edit), 02-library-panel (side panel / bottom sheet, Prev/Next), 03-catalog-card (focused index card, edit as a card state); Ex libris, S1–S4 covered; parent reviewed the detail frames; none chosen yet, `design.json` links this feature.
 - **L4** (user pick, verbatim): "01" — chosen artboard `design/book-detail/01-bookplate-page.html`; 02 and 03 stay as alternatives. Implement handoff requested.
+- **L5** (T1, follow-up): user asked "puede ser 01 pero flotante?" — added `design/book-detail/04-bookplate-floating.html` (the 01 composition in a floating window over the dimmed library; same frames; mobile as a full-height sheet); appended to design.json; awaiting confirmation.
+- **L6** (T2a evidence): `book-schema.ts` (shared Zod pieces, `bookIdSchema`), `getBook` (shared row folding with listBooks; null for malformed/missing/other user), `updateStatus`, `updateBook` (cover by upload or coverId, save limit only when the cover changes, new file before the transaction, old file deleted after commit, new file deleted on DB failure, same-bytes guard), `deleteBook` (owner-scoped delete returning the key, file deleted after commit, log-only on failure); all `(prev, formData)` form actions; orphan authors kept (documented); docs "Editar y borrar". RED 21/23 fail → GREEN 23/23 (`tests/book-detail.test.ts`, direct-call pattern). Parent reran: build 0, test 220/220, lint 0, tsc 0. Commit: `feat: add book detail actions for status, edit and delete`.
