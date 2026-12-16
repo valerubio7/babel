@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Babel — Cuaderno (brand direction)</title>
+<style>
+:root{--bg:#f7f1e1;--surface:#fffdf6;--ink:#1d2540;--muted:#565a70;--line:#c9d2e3;--accent:#b3382a;--accent-dk:#f0907f;--brandbg:#b3382a;--brandfg:#f7f1e1;--focus:#b3382a;--stage:#e5dbc3;--stage-fg:#1d2540;--f-head:var(--serif);--f-body:var(--serif);--f-ui:var(--sans);--f-label:italic 16px/1.2 var(--serif);--ls-label:0;--tt-label:none;--f-cap:500 17px/1.25 var(--serif);--h1:italic 500 52px/1.05 var(--serif);--h1-ls:-.01em;--h2:italic 500 34px/1.1 var(--serif);--h2-ls:-.005em;--btn-bg:#1d2540;--btn-fg:#fffdf6;--btn-hover:#323c63;--btn-tt:none;--btn-ls:.01em;--r-btn:6px;--r-field:4px;--r-search:6px;--input-bg:transparent;--input-bd:0;--err-bg:#fbe9e3;--err-bar:#b3382a;}
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;width:1440px;margin:0 auto}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+button,input{font:inherit;color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+/* artboard chrome */
+.ab-head{padding:56px 64px 40px;display:grid;grid-template-columns:1fr auto;gap:32px;align-items:end;border-bottom:1px solid var(--line)}
+.ab-head .k{font:600 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.ab-head h1{font:var(--h1);letter-spacing:var(--h1-ls);margin-bottom:12px}
+.ab-head p{max-width:62ch;color:var(--muted);font-size:17px}
+.ab-head .tag{font:600 12px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--muted);color:var(--muted);padding:8px 12px;max-width:260px}
+.sec{padding:72px 64px;border-bottom:1px solid var(--line)}
+.sec>h2{font:var(--h2);letter-spacing:var(--h2-ls);margin-bottom:8px}
+.sec>.lede{color:var(--muted);max-width:68ch;margin-bottom:40px}
+.sec h3{font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.note{font:14px/1.5 var(--sans);color:var(--muted);max-width:60ch}
+/* logo board */
+.lg{display:block;flex:none}
+.pgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;margin-bottom:24px}
+.pan{border:1px solid var(--line);padding:32px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:240px}
+.pan.light{background:var(--surface);color:var(--ink)}
+.pan.dark{background:var(--ink);color:var(--bg);--accent-on:var(--accent-dk);border-color:transparent}
+.pan.brand{background:var(--brandbg);color:var(--brandfg);border-color:transparent;--accent-on:var(--brandfg)}
+.pan .cap{font:600 12px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;opacity:.82}
+.pan .art{display:flex;align-items:center;justify-content:center;flex:1}
+.s7{grid-column:span 7}.s5{grid-column:span 5}.s6{grid-column:span 6}.s4{grid-column:span 4}.s8{grid-column:span 8}
+.sizes{display:flex;align-items:flex-end;gap:40px;justify-content:center;flex:1}
+.sizes figure{display:flex;flex-direction:column;align-items:center;gap:12px}
+.sizes figcaption{font:600 12px/1 var(--sans);letter-spacing:.08em;opacity:.82}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:8px}
+.rules div{border-top:2px solid var(--ink);padding-top:12px}
+.rules b{display:block;font:600 14px/1.3 var(--sans);margin-bottom:4px}
+/* palette */
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.sw{border:1px solid var(--line);background:var(--surface)}
+.sw .tile{height:132px;display:flex;align-items:flex-end;justify-content:space-between;padding:16px;position:relative}
+.sw .tile .aa{font:var(--h2);font-size:40px;line-height:1}
+.sw .tile .chip{width:44px;height:44px;border:1px solid rgba(128,128,128,.55)}
+.sw .meta{padding:16px}
+.sw .nm{font:600 15px/1.2 var(--sans)}
+.sw .hx{font:13px/1.4 var(--mono);color:var(--muted);margin:2px 0 8px}
+.sw .ro{font:14px/1.45 var(--sans);color:var(--muted);margin-bottom:10px}
+.sw ul{list-style:none;font:13px/1.5 var(--sans)}
+.sw li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:4px 0}
+.sw li b{font-weight:600}
+/* type */
+.tgrid{display:grid;grid-template-columns:380px 1fr;gap:64px}
+.stack{margin-bottom:32px}
+.stack .big{font:var(--h2);font-size:56px;line-height:1;margin-bottom:12px}
+.stack code{display:block;font:13px/1.5 var(--mono);color:var(--muted)}
+.scale{display:flex;flex-direction:column}
+.scale .row{display:grid;grid-template-columns:150px 1fr;gap:24px;align-items:baseline;border-top:1px solid var(--line);padding:16px 0}
+.scale .row:last-child{border-bottom:1px solid var(--line)}
+.scale .lb{font:12px/1.4 var(--mono);color:var(--muted)}
+/* covers */
+.cover{position:relative;container-type:inline-size;display:flex;flex-direction:column;padding:9%;color:var(--fg);overflow:hidden;overflow-wrap:break-word;hyphens:auto;border-radius:2px 3px 3px 2px;width:100%;
+  background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,0) 3.5%,rgba(255,255,255,.07) 4.5%,rgba(255,255,255,0) 7.5%),var(--bg);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.cover .ct{font-family:var(--serif);font-size:12cqi;line-height:1.04;letter-spacing:-.01em;text-wrap:balance}
+.cover .ca{font-family:var(--sans);font-size:4.6cqi;letter-spacing:.14em;text-transform:uppercase}
+.v0{justify-content:space-between}
+.v1{justify-content:center;align-items:center;text-align:center;gap:7cqi}
+.v1 .ct{font-style:italic;padding:6cqi 0;border-block:1px solid currentColor}
+.v2 .ca{order:-1}
+.v2 .ct{margin:auto -9cqi;padding:7cqi 9cqi;background:var(--fg);color:var(--bg);font-family:var(--sans);font-weight:800;font-size:10cqi;letter-spacing:-.02em}
+.v3{justify-content:space-between}
+.v3 .ca{order:-1;font-weight:600}
+.v3 .ct{font-family:var(--sans);font-weight:900;text-transform:uppercase;font-size:10.5cqi;line-height:.94;letter-spacing:-.03em}
+/* shared controls */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border:0;background:var(--btn-bg);color:var(--btn-fg);border-radius:var(--r-btn);font:600 15px/1 var(--f-ui);text-transform:var(--btn-tt);letter-spacing:var(--btn-ls);cursor:pointer;text-decoration:none;transition:background .2s}
+.btn:hover{background:var(--btn-hover)}
+.btn.sm{min-height:44px;padding:0 22px;font-size:14px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font:var(--f-label);letter-spacing:var(--ls-label);text-transform:var(--tt-label);color:var(--muted)}
+.field input{min-height:52px;width:100%;background:var(--input-bg);border:var(--input-bd);border-radius:var(--r-field);padding:0 16px;font:17px var(--f-body);color:var(--ink)}
+.field input::placeholder{color:var(--muted)}
+.field input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.field .hint{font:14px/1.4 var(--f-ui);color:var(--muted)}
+.field input[aria-invalid="true"]{border-color:var(--ink)}
+.err{display:flex;gap:12px;align-items:flex-start;font:600 15px/1.4 var(--f-ui);color:var(--ink);background:var(--err-bg);border:1px solid var(--ink);border-left:4px solid var(--err-bar);padding:12px 16px;border-radius:var(--r-field)}
+.err svg{flex:none;margin-top:2px}
+.lnk{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;font-weight:600}
+.lnk:hover{color:var(--accent)}
+/* frames */
+.frames{padding:72px 0 0;border-bottom:1px solid var(--line)}
+.frames>h2{font:var(--h2);letter-spacing:var(--h2-ls);margin:0 64px 8px}
+.frames>.lede{color:var(--muted);max-width:72ch;margin:0 64px 40px}
+.fl{font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 64px 12px}
+.frame{position:relative;overflow:hidden;width:1440px;height:900px;background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:56px}
+.mrow{background:var(--stage);padding:56px 64px;margin-bottom:0;display:flex;gap:56px;align-items:flex-start}
+.mrow .col{display:flex;flex-direction:column;gap:12px}
+.mrow .fl{margin:0;color:var(--stage-fg)}
+.mrow .note{color:var(--stage-fg);max-width:44ch}
+.mobile{position:relative;overflow:hidden;width:390px;height:844px;background:var(--bg);border:1px solid var(--line);border-radius:28px;flex:none}
+/* library sample */
+.libs{margin-top:24px;border:1px solid var(--line);background:var(--bg)}
+.lhead{display:grid;grid-template-columns:auto 1fr auto;gap:32px;align-items:center;padding:20px 40px;border-bottom:1px solid var(--line)}
+.lsearch{justify-self:center;width:100%;max-width:420px;min-height:44px;display:flex;align-items:center;padding:0 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-search);font:15px var(--f-body);color:var(--muted)}
+.lsearch input{all:unset;flex:1;min-height:42px;color:var(--ink)}
+.lsearch input::placeholder{color:var(--muted)}
+.lsearch:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.lbody{padding:32px 40px 40px}
+.lbody .sh{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.lbody h3{font:var(--h2);font-size:28px;letter-spacing:var(--h2-ls);text-transform:none;color:var(--ink);margin:0}
+.lbody h3 span{color:var(--muted)}
+.lbody .sub{font:14px var(--f-ui);color:var(--muted);margin-bottom:28px}
+.shelf{display:grid;grid-template-columns:repeat(3,240px);gap:48px;align-items:start}
+.card .cap{padding-top:12px}
+.card .t{font:var(--f-cap);font-size:17px;line-height:1.25;color:var(--ink)}
+.card .a{display:flex;gap:8px;align-items:center;font:13px var(--f-ui);color:var(--muted);margin-top:4px}
+.card .tag{font:11px/1 var(--f-ui);border:1px solid var(--line);padding:3px 6px;border-radius:99px;letter-spacing:.04em}
+.card .cover{transition:transform .25s ease,box-shadow .25s ease}
+.card:hover .cover{transform:translateY(-4px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 14px 24px -14px rgba(40,30,10,.45)}
+@media (prefers-reduced-motion:reduce){.card .cover,.btn{transition:none !important}}
+
+
+.pan.light{--accent-on:var(--accent)}
+.pan.dark{--accent-on:#f0907f}
+.pan.brand{--accent-on:#f7f1e1}
+.field input{background:transparent;border:0;border-bottom:1.5px solid var(--ink);border-radius:0}
+.field input[aria-invalid="true"]{border-bottom-color:var(--accent)}
+.err{border-radius:2px}
+.paper{background-color:var(--surface);background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--line) 39px 40px);position:relative}
+.paper::before{content:"";position:absolute;top:0;bottom:0;left:var(--mx,120px);width:1.5px;background:var(--accent);opacity:.85}
+.paper .field{gap:0}
+.paper .field label{line-height:40px}
+.paper .field input{min-height:40px;height:40px;padding:0 4px;font-size:19px}
+.paper .field .hint{line-height:40px;margin-top:0}
+.fc{display:flex;flex-direction:column;gap:0}
+.si{display:grid;grid-template-columns:900px 1fr;height:100%}
+.pg{padding:40px 0 0 var(--px,160px);display:flex;flex-direction:column}
+.pg .lg{margin:20px 0 0 0}
+.pg h1{font:italic 500 64px/80px var(--serif);letter-spacing:-.01em;margin-top:40px}
+.pg .sub{font:italic 20px/40px var(--serif);color:var(--muted)}
+.pg form{width:480px;margin-top:40px}
+.pg .field{margin-bottom:40px}
+.pg .err{margin:0 0 40px;min-height:40px;padding:6px 12px}
+.pg .btn{width:100%;margin-top:0}
+.pg .alt{font:19px/40px var(--serif);color:var(--muted);margin-top:20px}
+.desk{background:var(--ink);position:relative;overflow:hidden;color:var(--bg)}
+.desk .cv{position:absolute;width:210px;box-shadow:0 18px 30px -14px rgba(0,0,0,.6)}
+.desk .cv .cover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.desk .note2{position:absolute;left:72px;right:72px;bottom:96px;font:italic 30px/1.3 var(--serif)}
+.desk .note2 svg{display:block;margin-top:10px}
+.stage2{background:#e5dbc3;height:100%;display:flex;align-items:center;justify-content:center}
+.spread{width:1220px;height:760px;display:grid;grid-template-columns:1fr 1fr;box-shadow:0 30px 60px -30px rgba(29,37,64,.5),0 0 0 1px rgba(29,37,64,.12);position:relative}
+.spread .paper{padding:40px 72px 0 110px;--mx:72px}
+.spread .paper.l{background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--line) 39px 40px),linear-gradient(90deg,transparent 94%,rgba(29,37,64,.14))}
+.spread .paper.r{background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--line) 39px 40px),linear-gradient(270deg,transparent 94%,rgba(29,37,64,.14));padding-left:110px}
+.spread h2{font:italic 500 38px/80px var(--serif);margin-bottom:0}
+.spread ol{list-style:none;counter-reset:n;margin-top:40px}
+.spread li{counter-increment:n;font:20px/40px var(--serif);display:grid;grid-template-columns:36px 1fr;margin-bottom:40px;max-width:420px}
+.spread li::before{content:counter(n)".";font:italic 20px/40px var(--serif);color:var(--accent)}
+.spread li span{display:block}
+.spread .mk{position:absolute;bottom:40px;left:110px}
+.spread .r h1{font:italic 500 52px/80px var(--serif);margin-top:0}
+.spread .r .date{font:italic 17px/40px var(--serif);color:var(--muted);text-align:right}
+.spread .r form{margin-top:0;width:100%}
+.spread .r .field{margin-bottom:20px}
+.spread .r .btn{margin-top:20px}
+.spread .r .alt{margin-top:20px;line-height:40px}
+.mob{height:100%;padding:28px 28px 0 56px;--mx:36px;display:flex;flex-direction:column}
+.mob .lg{margin-top:12px}
+.mob h1{font:italic 500 48px/60px var(--serif);margin-top:20px}
+.mob .sub{font:italic 18px/30px var(--serif);color:var(--muted);margin-bottom:20px}
+.mob .err{margin-bottom:20px}
+.mob .field{margin-bottom:20px}
+.mob .btn{margin-top:4px}
+.mob .alt{font:17px/40px var(--serif);color:var(--muted);margin-top:12px}
+
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false"><defs><symbol id="sym" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M6.5 45H55.5A2.5 2.5 0 0 1 58 47.5V56.5A2.5 2.5 0 0 1 55.5 59H6.5A2.5 2.5 0 0 1 4 56.5V47.5A2.5 2.5 0 0 1 6.5 45zM12.5 30H53.5A2.5 2.5 0 0 1 56 32.5V41.5A2.5 2.5 0 0 1 53.5 44H12.5A2.5 2.5 0 0 1 10 41.5V32.5A2.5 2.5 0 0 1 12.5 30zM8.5 15H45.5A2.5 2.5 0 0 1 48 17.5V26.5A2.5 2.5 0 0 1 45.5 29H8.5A2.5 2.5 0 0 1 6 26.5V17.5A2.5 2.5 0 0 1 8.5 15zM11 48h2v8h-2zM16 48h1.4v8h-1.4zM17 33h2v8h-2zM22 33h1.4v8h-1.4zM13 18h2v8h-2zM18 18h1.4v8h-1.4z"/><path d="M40 2H46.5V17L43.25 14L40 17z" fill="var(--accent-on,currentColor)"/></symbol><symbol id="word" viewBox="0 0 204 84"><text x="4" y="56" font-size="64" font-style="italic" font-weight="500" textLength="178" lengthAdjust="spacing" fill="currentColor" style="font-family:var(--serif)">babel</text><path d="M3 71C36 66 82 73 130 68S184 67 198 59" fill="none" stroke="var(--accent-on,currentColor)" stroke-width="3.2" stroke-linecap="round"/></symbol><symbol id="lock" viewBox="0 0 284 84"><use href="#sym" x="0" y="10" width="64" height="64"/><use href="#word" x="80" y="0" width="204" height="84"/></symbol></defs></svg>
+<header class="ab-head">
+  <div><p class="k">Brand direction 02 of 3</p><h1>Cuaderno</h1><p>An intimate reading diary. Cream paper, ruled lines, a red margin line and fountain-pen blue; fields are written on the lines and the italic voice reads like notes in a margin. The tower of books is both Babel and your own pile on the desk.</p></div>
+  <p class="tag">Proposal: if chosen, replaces the tokens in design/system.md</p>
+</header>
+<main>
+<section class="sec" aria-labelledby="h-logo">
+  <h2 id="h-logo">1 · Logo</h2>
+  <p class="lede">A tower of three books with a bookmark ribbon: Babel as a pile you keep adding to. The wordmark is lowercase italic with extra letterspacing and one pen stroke underneath that ends in a small flick, like an underlined title in a notebook.</p>
+  <div class="pgrid">
+    <div class="pan light s7"><span class="cap">Wordmark · primary</span><div class="art"><svg class="lg" width="300" height="123.53" viewBox="0 0 204 84" role="img" aria-label="Babel"><use href="#word" width="204" height="84"/></svg></div></div>
+    <div class="pan dark s5"><span class="cap">Wordmark · on ink blue</span><div class="art"><svg class="lg" width="240" height="98.82" viewBox="0 0 204 84" role="img" aria-label="Babel"><use href="#word" width="204" height="84"/></svg></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="pan light s7"><span class="cap">Symbol + wordmark · primary lockup</span><div class="art"><svg class="lg" width="380" height="112.39" viewBox="0 0 284 84" role="img" aria-label="Babel"><use href="#lock" width="284" height="84"/></svg></div></div>
+    <div class="pan brand s5"><span class="cap">Lockup · on margin red</span><div class="art"><svg class="lg" width="340" height="100.56" viewBox="0 0 284 84" role="img" aria-label="Babel"><use href="#lock" width="284" height="84"/></svg></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="pan light s4"><span class="cap">Symbol · light · favicon sizes</span><div class="sizes"><figure><svg class="lg" width="64" height="64.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>64 px</figcaption></figure><figure><svg class="lg" width="32" height="32.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>32 px</figcaption></figure><figure><svg class="lg" width="16" height="16.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>16 px</figcaption></figure></div></div>
+    <div class="pan dark s4"><span class="cap">Symbol · on ink blue</span><div class="sizes"><figure><svg class="lg" width="64" height="64.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>64 px</figcaption></figure><figure><svg class="lg" width="32" height="32.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>32 px</figcaption></figure><figure><svg class="lg" width="16" height="16.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>16 px</figcaption></figure></div></div>
+    <div class="pan brand s4"><span class="cap">Symbol · on margin red</span><div class="sizes"><figure><svg class="lg" width="64" height="64.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>64 px</figcaption></figure><figure><svg class="lg" width="32" height="32.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>32 px</figcaption></figure><figure><svg class="lg" width="16" height="16.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg><figcaption>16 px</figcaption></figure></div></div>
+  </div>
+  <div class="rules">
+    <div><b>Minimum size</b><span class="note">Lockup 140 px wide; symbol 16 px (favicon): at that size the spine slits fade and it reads as three bars plus ribbon. Narrower than 140 px, use the symbol alone.</span></div>
+    <div><b>Clear space</b><span class="note">Leave the width of one book spine (a quarter of the symbol) around the symbol; keep the pen stroke clear of other lines.</span></div>
+    <div><b>Idea</b><span class="note">Tower + ribbon = Babel and bookmark. Red appears only on the ribbon and the underline, like a margin pen.</span></div>
+  </div>
+</section>
+<section class="sec" aria-labelledby="h-pal">
+  <h2 id="h-pal">2 · Palette</h2>
+  <p class="lede">Cream and ink blue instead of black, with a single red used like a correcting pen. Errors use an ink border, a red bar and an icon. Ratios are computed WCAG 2 contrast of the shown text color on its background.</p>
+  <div class="pal"><div class="sw"><div class="tile" style="background:#f7f1e1;color:#1d2540"><span class="aa">Aa</span><span class="chip" style="background:#f7f1e1" aria-hidden="true"></span></div><div class="meta"><div class="nm">Cream</div><div class="hx">#f7f1e1</div><div class="ro">Page background, the desk</div><ul><li><span>Ink on cream</span><b>13.4:1 · AAA</b></li><li><span>Muted on cream</span><b>6.0:1 · AA</b></li></ul></div></div><div class="sw"><div class="tile" style="background:#fffdf6;color:#1d2540"><span class="aa">Aa</span><span class="chip" style="background:#fffdf6" aria-hidden="true"></span></div><div class="meta"><div class="nm">Paper</div><div class="hx">#fffdf6</div><div class="ro">Notebook page, fields, search</div><ul><li><span>Ink on paper</span><b>14.8:1 · AAA</b></li><li><span>Muted on paper</span><b>6.7:1 · AA</b></li></ul></div></div><div class="sw"><div class="tile" style="background:#1d2540;color:#f7f1e1"><span class="aa">Aa</span><span class="chip" style="background:#1d2540" aria-hidden="true"></span></div><div class="meta"><div class="nm">Ink blue</div><div class="hx">#1d2540</div><div class="ro">Text, headings, primary button, field underline</div><ul><li><span>Cream on ink</span><b>13.4:1 · AAA</b></li></ul></div></div><div class="sw"><div class="tile" style="background:#fffdf6;color:#565a70"><span class="aa">Aa</span><span class="chip" style="background:#565a70" aria-hidden="true"></span></div><div class="meta"><div class="nm">Graphite</div><div class="hx">#565a70</div><div class="ro">Margin notes, labels, hints</div><ul><li><span>On paper</span><b>6.7:1 · AA</b></li><li><span>Cream on graphite</span><b>6.0:1 · AA</b></li></ul></div></div><div class="sw"><div class="tile" style="background:#c9d2e3;color:#1d2540"><span class="aa">Aa</span><span class="chip" style="background:#c9d2e3" aria-hidden="true"></span></div><div class="meta"><div class="nm">Rule</div><div class="hx">#c9d2e3</div><div class="ro">Ruled lines and dividers</div><ul><li><span>Not used for text</span><b>Decorative</b></li></ul></div></div><div class="sw"><div class="tile" style="background:#fffdf6;color:#b3382a"><span class="aa">Aa</span><span class="chip" style="background:#b3382a" aria-hidden="true"></span></div><div class="meta"><div class="nm">Margin red</div><div class="hx">#b3382a</div><div class="ro">Accent: margin line, ribbon, links on hover, error bar</div><ul><li><span>Red on paper</span><b>5.9:1 · AA</b></li><li><span>Paper on red</span><b>5.9:1 · AA</b></li></ul></div></div><div class="sw"><div class="tile" style="background:#fffdf6;color:#3d6b4f"><span class="aa">Aa</span><span class="chip" style="background:#3d6b4f" aria-hidden="true"></span></div><div class="meta"><div class="nm">Pine</div><div class="hx">#3d6b4f</div><div class="ro">Status: finished, saved</div><ul><li><span>Pine on paper</span><b>6.0:1 · AA</b></li><li><span>Paper on pine</span><b>6.0:1 · AA</b></li></ul></div></div></div>
+</section>
+<section class="sec" aria-labelledby="h-type">
+  <h2 id="h-type">3 · Typography</h2>
+  <p class="lede">Serif for the voice, italics for notes in the margin and for titles; the sans appears only on buttons and small UI.</p>
+  <div class="tgrid">
+    <div>
+      <div class="stack"><h3>Headings</h3><div class="big" style="font-family:var(--f-head)">babel</div><code>"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif · italic 500</code></div>
+      <div class="stack"><h3>Body and UI</h3><div class="big" style="font-family:var(--f-body);font-size:32px;line-height:1.2">Every book you own</div><code>Same serif · buttons and UI: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif</code></div>
+    </div>
+    <div class="scale"><div class="row"><span class="lb">Display · 64/80</span><div style="font:italic 500 64px/1.1 var(--serif);letter-spacing:-.01em">Sign in</div></div><div class="row"><span class="lb">Title · 34/40</span><div style="font:italic 500 34px/1.2 var(--serif)">What goes in the register</div></div><div class="row"><span class="lb">Margin note · 20/40</span><div style="font:italic 20px/1.6 var(--serif);color:var(--muted)">Your register is private. Only you can open it.</div></div><div class="row"><span class="lb">Body · 19/28</span><div style="font:19px/1.5 var(--serif)">Pending, reading, finished: one click to change. Each cover keeps its real proportions.</div></div><div class="row"><span class="lb">UI · 14 sans</span><div style="font:600 14px/1.4 var(--sans)">Add book · Save book · Sign in</div></div></div>
+  </div>
+</section>
+<section class="frames" aria-labelledby="h-scr">
+  <h2 id="h-scr">4 · Applied screens</h2>
+  <p class="lede">Reported problems: generic, no hierarchy or air. Answer: the screen is a notebook page. A 40 px rhythm sets the spacing (everything sits on a ruled line), one primary button per page, fields written on the lines, and a desk with real covers as the brand moment. Sign up becomes an open notebook: what goes in on the left, your name on the right.</p>
+
+  <p class="fl">Sign in · desktop 1440 × 900 · error state</p>
+  <div class="frame" role="group" aria-label="Sign in, desktop">
+    <div class="si">
+      <div class="paper pg">
+        <svg class="lg" width="250" height="73.94" viewBox="0 0 284 84" role="img" aria-label="Babel"><use href="#lock" width="284" height="84"/></svg>
+        <h1>Sign in</h1>
+        <p class="sub">Your register is private. Only you can open it.</p>
+        <form class="fc" aria-label="Sign in" novalidate>
+          <p class="err" id="a-err" role="alert"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 1.5 17 16H1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7v4.2M9 13.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Invalid email or password.</span></p>
+          <div class="field"><label for="a-email">Email</label><input id="a-email" name="email" type="email" autocomplete="email" value="valentina@example.com" required aria-invalid="true" aria-describedby="a-err"></div><div class="field"><label for="a-pw">Password</label><input id="a-pw" name="password" type="password" autocomplete="current-password" value="" required aria-invalid="true" aria-describedby="a-err"></div>
+          <button class="btn" type="submit">Sign in</button>
+          <p class="alt">New here? <a class="lnk" href="#">Create an account</a></p>
+        </form>
+      </div>
+      <aside class="desk"><div class="cv" style="left:60px;top:120px;transform:rotate(-6deg);width:200px" aria-hidden="true"><div class="cover v2" style="--bg:#c4622d;--fg:#f6ead8;aspect-ratio:1/1.48;"><span class="ct">Zama</span><span class="ca">Antonio Di Benedetto</span></div></div><div class="cv" style="left:290px;top:190px;transform:rotate(5deg);width:200px"><div class="cover v1" style="--bg:#f4d35e;--fg:#2d3047;aspect-ratio:1/1.5;"><span class="ct">Klara and the Sun</span><span class="ca">Kazuo Ishiguro</span></div></div><div class="cv" style="left:170px;top:370px;transform:rotate(-2deg);width:200px;z-index:2"><div class="cover v0" style="--bg:#9fb7b0;--fg:#1d2a2a;aspect-ratio:1/1.53;"><span class="ct">Piranesi</span><span class="ca">Susanna Clarke</span></div></div>
+        <p class="note2">Every book you own, written down once.
+          <svg width="250" height="14" viewBox="0 0 250 14" aria-hidden="true" focusable="false"><path d="M2 9C50 3 120 12 180 7S230 4 248 2" fill="none" stroke="#f0907f" stroke-width="3" stroke-linecap="round"/></svg></p>
+      </aside>
+    </div>
+  </div>
+  <p class="fl">Sign up · desktop 1440 × 900</p>
+  <div class="frame" role="group" aria-label="Sign up, desktop">
+    <div class="stage2"><div class="spread">
+      <div class="paper l">
+        <h2>What goes in the register</h2>
+        <ol>
+          <li><span>Every book you own, physical or digital, with its real cover.</span></li>
+          <li><span>Pending, reading, finished: one click to change.</span></li>
+          <li><span>Private. No feeds, no followers, no streaks.</span></li>
+        </ol>
+        <div class="mk"><svg class="lg" width="64" height="64.0" viewBox="0 0 64 64" role="img" aria-label="Babel"><use href="#sym" width="64" height="64"/></svg></div>
+      </div>
+      <div class="paper r">
+        <p class="date">13 December 2026</p>
+        <h1>Create account</h1>
+        <form class="fc" aria-label="Create account" novalidate>
+          <div class="field"><label for="b-name">Name</label><input id="b-name" name="name" type="text" autocomplete="name" value="Valentina Ríos" required></div><div class="field"><label for="b-email">Email</label><input id="b-email" name="email" type="email" autocomplete="email" value="valentina@example.com" required></div><div class="field"><label for="b-pw">Password</label><input id="b-pw" name="password" type="password" autocomplete="new-password" minlength=8 value="" required aria-describedby="b-hint"><span class="hint" id="b-hint">At least 8 characters.</span></div>
+          <button class="btn" type="submit">Create account</button>
+          <p class="alt">Already have an account? <a class="lnk" href="#">Sign in</a></p>
+        </form>
+      </div>
+    </div></div>
+  </div>
+  <div class="mrow">
+    <div class="col"><p class="fl">Sign in · mobile 390 × 844 · error state</p>
+      <div class="mobile" role="group" aria-label="Sign in, mobile">
+        <div class="paper mob" style="height:100%">
+          <svg class="lg" width="220" height="65.07" viewBox="0 0 284 84" role="img" aria-label="Babel"><use href="#lock" width="284" height="84"/></svg>
+          <h1>Sign in</h1>
+          <p class="sub">Your register is private. Only you can open it.</p>
+          <form class="fc" aria-label="Sign in" novalidate>
+            <p class="err" id="c-err" role="alert"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 1.5 17 16H1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7v4.2M9 13.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Invalid email or password.</span></p>
+            <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" value="valentina@example.com" required aria-invalid="true" aria-describedby="c-err"></div><div class="field"><label for="c-pw">Password</label><input id="c-pw" name="password" type="password" autocomplete="current-password" value="" required aria-invalid="true" aria-describedby="c-err"></div>
+            <button class="btn" type="submit">Sign in</button>
+            <p class="alt">New here? <a class="lnk" href="#">Create an account</a></p>
+          </form>
+        </div>
+      </div></div>
+    <div class="col"><p class="fl">Notes</p><p class="note">The page is the brand: ruled lines and a red margin line frame every screen, fields are written on the lines, and the desk side shows the books themselves. No tape, no handwriting font: the warmth comes from paper, ink blue and italics.</p></div>
+  </div>
+
+</section>
+<section class="sec" aria-labelledby="h-lib" style="border-bottom:0">
+  <h2 id="h-lib">5 · In the app</h2>
+  <p class="lede">The library header and three covers carrying the same brand.</p>
+  <div class="libs">
+    <header class="lhead">
+      <svg class="lg" width="250" height="73.94" viewBox="0 0 284 84" role="img" aria-label="Babel"><use href="#lock" width="284" height="84"/></svg>
+      <div class="lsearch"><label class="vh" for="lib-q">Search your library</label><input id="lib-q" type="search" placeholder="Search by title or author"></div>
+      <a class="btn sm" href="#">+ Add book</a>
+    </header>
+    <div class="lbody">
+      <div class="sh"><h3>Reading <span>· 3</span></h3></div>
+      <p class="sub">In your hands right now</p>
+      <div class="shelf"><article class="card"><div class="cover v2" style="--bg:#c4622d;--fg:#f6ead8;aspect-ratio:1/1.48;"><span class="ct">Zama</span><span class="ca">Antonio Di Benedetto</span></div><div class="cap"><div class="t">Zama</div><div class="a"><svg class="ico" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg><span>Antonio Di Benedetto</span></div></div></article><article class="card"><div class="cover v0" style="--bg:#9fb7b0;--fg:#1d2a2a;aspect-ratio:1/1.53;"><span class="ct">Piranesi</span><span class="ca">Susanna Clarke</span></div><div class="cap"><div class="t">Piranesi</div><div class="a"><svg class="ico" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="currentColor" stroke="currentColor" stroke-width="1.5"/></svg><span>Susanna Clarke</span></div></div></article><article class="card"><div class="cover v1" style="--bg:#c9a227;--fg:#1a1a1a;aspect-ratio:1/1.55;"><span class="ct">Ficciones</span><span class="ca">Jorge Luis Borges</span></div><div class="cap"><div class="t">Ficciones</div><div class="a"><svg class="ico" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="currentColor" stroke="currentColor" stroke-width="1.5"/></svg><span>Jorge Luis Borges</span><span class="tag">Digital</span></div></div></article></div>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

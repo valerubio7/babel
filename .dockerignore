@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+.git
+.gitignore
+data
+design
+odd
+tests
+docs
+*.md
+**/.env*
+**/*.log
+**/tsconfig.tsbuildinfo
+Dockerfile
+.dockerignore
+compose.yaml

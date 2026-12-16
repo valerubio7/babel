@@ -1,0 +1,28 @@
+{
+  "title": "Babel — Brand directions",
+  "brief": "Brand directions for Babel, a personal log of the books you own and read. The user asked to improve the sign in, sign up and new book screens and the visual system, and wants a logo and brand options: \"proba varias direccione\" (several directions) and, for the logo, \"Mostrame ambas\" (a typographic wordmark and a symbol + wordmark). Each direction shows logo exploration, palette with contrast, typography, the sign in and sign up screens (desktop and mobile) and a sample of the library header and covers. Problems to solve: generic screens without personality, and no hierarchy or air.",
+  "feature": "odd/tasks/brand-and-screens.md",
+  "artboards": [
+    {
+      "file": "01-ex-libris.html",
+      "title": "Ex libris",
+      "tradeoff": "Classic editorial: a bookplate seal (hexagonal gallery around an open book), spaced-capital wordmark, oxblood on paper, all serif. Most authoritative and timeless, and the seal works well as a favicon; formal and a little heavy for a casual diary. Proposal: replaces design/system.md tokens if chosen.",
+      "width": 1440,
+      "height": 7230
+    },
+    {
+      "file": "02-cuaderno.html",
+      "title": "Cuaderno",
+      "tradeoff": "Intimate reading diary: tower of books with a bookmark ribbon, italic lowercase wordmark with a pen underline, ruled lines and a red margin line. Warmest and closest to the diary idea; risks looking twee if ruling spreads to dense screens, and the 40 px rhythm costs vertical space on small phones. Proposal: replaces design/system.md tokens if chosen.",
+      "width": 1440,
+      "height": 7220
+    },
+    {
+      "file": "03-indice.html",
+      "title": "Índice",
+      "tradeoff": "Modern and minimal: hexagon symbol with three book spines cut out, single-weight geometric wordmark with a cut e, white space and one vermilion accent. Cleanest and strongest at favicon size; least warm, can feel like a tool rather than a diary. Proposal: replaces design/system.md tokens if chosen.",
+      "width": 1440,
+      "height": 7170
+    }
+  ]
+}

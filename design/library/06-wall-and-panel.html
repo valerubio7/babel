@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babel — Wall + detail</title>
+<style>
+:root{--bg:#ffffff;--surface:#eff3f0;--ink:#16201b;--muted:#4b5a52;--line:#cdd8d1;--accent:#1d6a50}
+:root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[hidden]{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.btn{font:600 14px/1 var(--sans);border:1px solid transparent;border-radius:999px;padding:13px 22px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;white-space:nowrap}
+.btn-primary{background:var(--ink);color:var(--surface)}
+.btn-ghost{background:none;color:var(--ink);border-color:var(--ink)}
+.search input{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:10px 18px}
+.search input::placeholder{color:var(--muted)}
+.chip{font:inherit;background:none;border:0;color:var(--muted);padding:10px;min-height:44px;cursor:pointer;border-radius:6px}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed="true"]{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+.chip .n{font-size:12px;font-variant-numeric:tabular-nums;margin-left:3px}
+.group{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.group-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:8px}
+.grid{position:relative}
+.card{position:absolute;top:0;left:0;display:block;color:inherit;text-decoration:none;padding:0;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.ready .card{transition:transform .5s cubic-bezier(.2,.75,.2,1)}
+.empty{padding:80px 0;text-align:center}
+.empty p{font:22px/1.3 var(--serif);margin:0 0 16px}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+
+.cover{position:relative;container-type:inline-size;display:flex;flex-direction:column;padding:9%;color:var(--fg);overflow:hidden;overflow-wrap:break-word;hyphens:auto;border-radius:2px 3px 3px 2px;
+  background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,0) 3.5%,rgba(255,255,255,.07) 4.5%,rgba(255,255,255,0) 7.5%),var(--bg);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.cover .ct{font-family:var(--serif);font-size:12cqi;line-height:1.04;letter-spacing:-.01em;text-wrap:balance}
+.cover .ca{font-family:var(--sans);font-size:4.6cqi;letter-spacing:.14em;text-transform:uppercase}
+.v0{justify-content:space-between}
+.v1{justify-content:center;align-items:center;text-align:center;gap:7cqi}
+.v1 .ct{font-style:italic;padding:6cqi 0;border-block:1px solid currentColor}
+.v2 .ca{order:-1}
+.v2 .ct{margin:auto -9cqi;padding:7cqi 9cqi;background:var(--fg);color:var(--bg);font-family:var(--sans);font-weight:800;font-size:10cqi;letter-spacing:-.02em}
+.v3{justify-content:space-between}
+.v3 .ca{order:-1;font-weight:600}
+.v3 .ct{font-family:var(--sans);font-weight:900;text-transform:uppercase;font-size:10.5cqi;line-height:.94;letter-spacing:-.03em}
+
+.top{display:flex;align-items:center;gap:20px;padding:12px 32px;border-bottom:1px solid var(--line)}
+.wordmark{font:700 20px/1 var(--sans);letter-spacing:-.03em;color:var(--accent);text-decoration:none}
+.search{width:min(300px,100%)}
+.top .btn{margin-left:auto;padding:12px 18px}
+.strip-wrap{padding:20px 32px 8px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 40px}
+.strip-wrap h1{margin:0;font:700 24px/1.1 var(--sans);letter-spacing:-.02em}
+.strip{flex:1;min-width:min(100%,520px)}
+.strip ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg{width:100%;display:flex;align-items:baseline;gap:10px;min-height:44px;padding:8px 14px;font:inherit;color:var(--ink);background:var(--surface);border:2px solid transparent;border-radius:8px;cursor:pointer;text-align:left}
+.seg .g{font-size:16px;color:var(--accent)}
+.seg .num{font:700 22px/1 var(--sans);font-variant-numeric:tabular-nums}
+.seg .lb{font-size:14px;color:var(--muted)}
+.seg[aria-pressed="true"]{border-color:var(--ink);background:#fff}
+.dist{display:flex;height:12px;margin-top:10px;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.dist i{display:block;height:100%;border-right:1px solid var(--ink)}
+.dist i:last-child{border-right:0}
+.dist .d-pending{background:#fff}
+.dist .d-reading{background:repeating-linear-gradient(135deg,var(--accent) 0 3px,#fff 3px 6px)}
+.dist .d-finished{background:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:0 32px;margin-top:8px}
+#status{margin:0 0 0 auto;font-size:13px;color:var(--muted)}
+.wall{padding:12px 32px 80px}
+.card{border-radius:3px}
+.card .cover{transition:transform .15s ease}
+.card:hover .cover{transform:scale(1.04)}
+.card:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.bd{position:absolute;right:4px;top:4px;min-width:20px;height:20px;padding:0 4px;display:flex;align-items:center;justify-content:center;font:13px/1 var(--sans);color:var(--ink);background:rgba(255,255,255,.94);border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.card .wrap{position:relative;display:block}
+/* detail panel */
+.scrim{position:fixed;inset:0;background:rgba(22,32,27,.4);z-index:10}
+.panel{position:fixed;z-index:11;top:0;right:0;bottom:0;width:440px;max-width:100%;overflow:auto;background:var(--bg);border-left:2px solid var(--ink);padding:24px 28px 32px;box-shadow:-20px 0 40px -20px rgba(0,0,0,.35);animation:slide .25s ease-out}
+@keyframes slide{from{transform:translateX(24px);opacity:0}}
+.panel .close{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font:24px/1 var(--sans);color:var(--ink);cursor:pointer}
+.p-cover{width:240px;margin:20px auto 22px}
+.p-cover .cover{box-shadow:0 18px 30px -16px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.08)}
+.panel h2{margin:0 36px 2px 0;font:700 26px/1.15 var(--serif);letter-spacing:-.01em}
+.p-by{margin:0 0 18px;color:var(--muted);font-size:16px}
+.panel dl{margin:0 0 22px;display:grid;grid-template-columns:110px 1fr;gap:0;border-top:1px solid var(--line)}
+.panel dt,.panel dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.panel dt{color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding-top:12px}
+.panel fieldset{border:0;margin:0;padding:0}
+.panel legend{padding:0;margin-bottom:8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:8px;font:600 14px var(--sans);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;cursor:pointer}
+.opt .g{font-size:18px;color:var(--accent)}
+.opt[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.opt[aria-pressed="true"] .g{color:#fff}
+.live{margin:10px 0 0;min-height:22px;font-size:14px;color:var(--accent)}
+@media (max-width:700px){
+  .top{flex-wrap:wrap;padding:10px 16px;gap:10px 12px}
+  .search{order:3;width:100%}
+  .strip-wrap{padding:14px 16px 4px}
+  .strip-wrap h1{font-size:22px}
+  .seg{flex-direction:column;gap:2px;align-items:flex-start;padding:8px 10px}
+  .seg .num{font-size:20px}
+  .tools{padding:0 8px}
+  .group-label{display:none}
+  #status{margin:0 8px 4px;width:100%}
+  .wall{padding:8px 16px 80px}
+  .panel{top:auto;left:0;width:auto;max-height:88vh;border-left:0;border-top:2px solid var(--ink);border-radius:18px 18px 0 0;padding:28px 20px 28px;animation:rise .25s ease-out}
+  @keyframes rise{from{transform:translateY(24px);opacity:.4}}
+  .panel::before{content:"";position:absolute;top:10px;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:var(--line)}
+  .p-cover{width:130px;margin:6px auto 14px}
+  .panel h2{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="top">
+  <a class="wordmark" href="#">Babel</a>
+  <div class="search" role="search">
+    <label class="sr-only" for="q">Search titles and authors</label>
+    <input id="q" type="search" placeholder="Search titles and authors" autocomplete="off">
+  </div>
+  <a class="btn btn-primary" href="#"><span aria-hidden="true">+</span> Add book</a>
+</header>
+<main>
+  <div class="strip-wrap">
+    <h1>Your log</h1>
+    <section class="strip" aria-label="Books by reading status">
+      <ul>
+        <li><button class="seg" data-filter="status" data-value="pending" data-toggle><span class="g" aria-hidden="true">○</span><span class="num" id="n-pending"></span><span class="lb">Pending</span></button></li>
+        <li><button class="seg" data-filter="status" data-value="reading" data-toggle><span class="g" aria-hidden="true">◐</span><span class="num" id="n-reading"></span><span class="lb">Reading</span></button></li>
+        <li><button class="seg" data-filter="status" data-value="finished" data-toggle><span class="g" aria-hidden="true">●</span><span class="num" id="n-finished"></span><span class="lb">Finished</span></button></li>
+      </ul>
+      <div class="dist" id="dist" aria-hidden="true"><i class="d-pending"></i><i class="d-reading"></i><i class="d-finished"></i></div>
+    </section>
+  </div>
+  <div class="tools">
+    <div class="group" role="group" aria-label="Format">
+      <span class="group-label" aria-hidden="true">Format</span>
+      <button class="chip" data-filter="format" data-value="all">All</button>
+      <button class="chip" data-filter="format" data-value="physical">Physical <span class="n" data-count="format:physical"></span></button>
+      <button class="chip" data-filter="format" data-value="digital">Digital <span class="n" data-count="format:digital"></span></button>
+    </div>
+    <p id="status" aria-live="polite"></p>
+  </div>
+  <div class="wall">
+    <h2 class="sr-only">Covers</h2>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" hidden>
+      <p>No books match these filters.</p>
+      <button id="clear" class="btn btn-ghost">Clear filters</button>
+    </div>
+  </div>
+</main>
+</div>
+<div id="scrim" class="scrim" hidden></div>
+<aside id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="p-title" hidden>
+  <button id="p-close" class="close" aria-label="Close details">×</button>
+  <div class="p-cover" id="p-cover"></div>
+  <h2 id="p-title"></h2>
+  <p class="p-by" id="p-by"></p>
+  <dl>
+    <dt>Status</dt><dd id="p-status"></dd>
+    <dt>Format</dt><dd id="p-format"></dd>
+    <dt>Registered</dt><dd id="p-date"></dd>
+  </dl>
+  <fieldset>
+    <legend>Reading status</legend>
+    <div class="opts" id="p-opts">
+      <button class="opt" data-set="pending" aria-pressed="false"><span class="g" aria-hidden="true">○</span>Pending</button>
+      <button class="opt" data-set="reading" aria-pressed="false"><span class="g" aria-hidden="true">◐</span>Reading</button>
+      <button class="opt" data-set="finished" aria-pressed="false"><span class="g" aria-hidden="true">●</span>Finished</button>
+    </div>
+  </fieldset>
+  <p class="live" id="live" role="status"></p>
+</aside>
+<script>
+(() => {
+  // [title, authors, status, format, height/width ratio, bg, fg, cover variant, date added] — newest first
+  const RAW = [
+    ["Nuestra parte de noche", ["Mariana Enriquez"], "reading", "physical", 1.53, "#140d0b", "#d9b26f", 0, "2026-12-09"],
+    ["The Left Hand of Darkness", ["Ursula K. Le Guin"], "reading", "digital", 1.5, "#5a6e8c", "#f5efe0", 1, "2026-12-06"],
+    ["The Elements of Typographic Style", ["Robert Bringhurst"], "pending", "physical", 1.72, "#efe9dc", "#8a1c1c", 1, "2026-12-04"],
+    ["Los suicidas del fin del mundo", ["Leila Guerriero"], "pending", "physical", 1.5, "#d9d4c7", "#1b1b1b", 3, "2026-12-02"],
+    ["Zama", ["Antonio Di Benedetto"], "pending", "physical", 1.48, "#c4622d", "#f6ead8", 2, "2026-12-01"],
+    ["Rayuela", ["Julio Cortázar"], "reading", "physical", 1.52, "#1f3a5f", "#f2e8d5", 0, "2026-11-27"],
+    ["Piranesi", ["Susanna Clarke"], "finished", "physical", 1.53, "#9fb7b0", "#1d2a2a", 0, "2026-11-22"],
+    ["Interaction of Color", ["Josef Albers"], "pending", "physical", 1.0, "#f2b134", "#1c3f94", 3, "2026-11-18"],
+    ["Klara and the Sun", ["Kazuo Ishiguro"], "finished", "digital", 1.5, "#f4d35e", "#2d3047", 1, "2026-11-15"],
+    ["Distancia de rescate", ["Samanta Schweblin"], "finished", "digital", 1.5, "#cfe0d4", "#213326", 0, "2026-11-10"],
+    ["Good Omens", ["Terry Pratchett", "Neil Gaiman"], "finished", "physical", 1.55, "#2b2b52", "#f7d046", 2, "2026-11-04"],
+    ["Persépolis", ["Marjane Satrapi"], "finished", "physical", 1.38, "#f5f5f0", "#111111", 3, "2026-10-29"],
+    ["Las aventuras de la China Iron", ["Gabriela Cabezón Cámara"], "finished", "physical", 1.5, "#e86a92", "#2a1430", 1, "2026-10-24"],
+    ["Kafka en la orilla", ["Haruki Murakami"], "pending", "digital", 1.55, "#2f6f73", "#f6e7c8", 2, "2026-10-19"],
+    ["Stoner", ["John Williams"], "finished", "physical", 1.54, "#e7dcc5", "#5b3a1e", 1, "2026-10-12"],
+    ["Austerlitz", ["W. G. Sebald"], "pending", "physical", 1.38, "#6b6b6b", "#f0f0f0", 3, "2026-10-05"],
+    ["Los detectives salvajes", ["Roberto Bolaño"], "pending", "physical", 1.47, "#e4572e", "#fff7ea", 2, "2026-09-28"],
+    ["La uruguaya", ["Pedro Mairal"], "finished", "digital", 1.5, "#a7c4e5", "#13263d", 0, "2026-09-21"],
+    ["Las ciudades invisibles", ["Italo Calvino"], "finished", "physical", 1.42, "#f1ece2", "#1d3557", 1, "2026-09-14"],
+    ["Mrs Dalloway", ["Virginia Woolf"], "finished", "physical", 1.45, "#d8a7b1", "#2c1a1d", 0, "2026-09-07"],
+    ["El entenado", ["Juan José Saer"], "pending", "physical", 1.48, "#b89f72", "#1b1b1b", 3, "2026-09-02"],
+    ["Ensayo sobre la ceguera", ["José Saramago"], "finished", "physical", 1.53, "#ffffff", "#111111", 3, "2026-08-25"],
+    ["The Design of Everyday Things", ["Don Norman"], "pending", "physical", 1.35, "#e63946", "#ffffff", 3, "2026-08-18"],
+    ["Middlemarch", ["George Eliot"], "pending", "digital", 1.6, "#4a5d3a", "#efe6cf", 1, "2026-08-09"],
+    ["El Aleph", ["Jorge Luis Borges"], "finished", "physical", 1.55, "#1a1a1a", "#c9a227", 1, "2026-07-30"],
+    ["Siddhartha", ["Hermann Hesse"], "finished", "physical", 1.6, "#e9a03b", "#3b1f0f", 2, "2026-07-21"],
+    ["Bartleby, el escribiente", ["Herman Melville"], "finished", "physical", 1.35, "#e0ddd5", "#333333", 0, "2026-07-12"],
+    ["El túnel", ["Ernesto Sabato"], "finished", "physical", 1.5, "#0f0f0f", "#e9e4da", 3, "2026-06-30"],
+    ["Pedro Páramo", ["Juan Rulfo"], "finished", "digital", 1.6, "#d8cfc0", "#2b2b2b", 0, "2026-06-14"],
+    ["La invención de Morel", ["Adolfo Bioy Casares"], "pending", "physical", 1.45, "#2e4d3a", "#e8e1cf", 0, "2026-05-27"],
+    ["Cien años de soledad", ["Gabriel García Márquez"], "finished", "physical", 1.53, "#8c2f1b", "#f4e4c1", 2, "2026-04-11"],
+    ["Ficciones", ["Jorge Luis Borges"], "finished", "physical", 1.55, "#c9a227", "#1a1a1a", 1, "2026-03-15"],
+  ];
+  const BOOKS = RAW.map(([t, a, s, f, r, bg, fg, v, d], i) => ({ t, a, s, f, r, bg, fg, v, d, id: i }));
+  const STATUS = { pending: "Pending", reading: "Reading", finished: "Finished" };
+  const FORMAT = { physical: "Physical", digital: "Digital" };
+  const GLYPH = { pending: "○", reading: "◐", finished: "●" };
+  const $ = (id) => document.getElementById(id);
+  const by = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " & " + a[a.length - 1] : a[0]);
+  const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const fmt = (d, o) => new Date(d + "T12:00:00").toLocaleDateString("en-US", o);
+  const fmtDate = (d) => fmt(d, { month: "short", day: "numeric", year: "numeric" });
+  const label = (b) => `${b.t}, by ${by(b.a)}. ${STATUS[b.s]}, ${FORMAT[b.f]}. Added ${fmtDate(b.d)}.`;
+
+  function cover(b) {
+    const c = document.createElement("span");
+    c.className = "cover v" + b.v;
+    c.style.setProperty("--bg", b.bg);
+    c.style.setProperty("--fg", b.fg);
+    c.style.aspectRatio = "1000 / " + Math.round(b.r * 1000);
+    c.setAttribute("aria-hidden", "true");
+    const t = document.createElement("span");
+    t.className = "ct";
+    t.textContent = b.t;
+    const a = document.createElement("span");
+    a.className = "ca";
+    a.textContent = by(b.a);
+    c.append(t, a);
+    return c;
+  }
+
+  // Shortest-column-first masonry: DOM order stays chronological; only transforms change.
+  function masonry(g, gap0, minCol) {
+    const items = [...g.children].filter((el) => !el.hidden);
+    const W = g.clientWidth;
+    if (!W) return;
+    const gap = W < 600 ? Math.round(gap0 * 0.6) : gap0;
+    const cols = Math.max(2, Math.floor((W + gap) / (minCol + gap)));
+    const cw = (W - gap * (cols - 1)) / cols;
+    const hs = new Array(cols).fill(0);
+    for (const el of items) {
+      el.style.width = cw + "px";
+      let c = 0;
+      for (let i = 1; i < cols; i++) if (hs[i] < hs[c] - 0.5) c = i;
+      el.style.transform = `translate(${Math.round(c * (cw + gap))}px, ${Math.round(hs[c])}px)`;
+      hs[c] += el.offsetHeight + gap;
+    }
+    g.style.height = (items.length ? Math.max(...hs) - gap : 0) + "px";
+  }
+
+  const state = { status: "all", format: "all", q: "" };
+  const matches = (el, ignore) =>
+    (ignore === "status" || state.status === "all" || el.dataset.status === state.status) &&
+    (ignore === "format" || state.format === "all" || el.dataset.format === state.format) &&
+    (!state.q || el.dataset.text.includes(state.q));
+  // Updates chip counts and aria-pressed from a list of elements carrying data-status/format/text.
+  function refreshControls(els) {
+    document.querySelectorAll("[data-count]").forEach((n) => {
+      const [k, v] = n.dataset.count.split(":");
+      n.textContent = els.filter((el) => matches(el, k) && (v === "all" || el.dataset[k] === v)).length;
+    });
+    document.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(state[b.dataset.filter] === b.dataset.value)));
+  }
+  function bindFilters(apply) {
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-filter]");
+      if (!b) return;
+      const k = b.dataset.filter, v = b.dataset.value;
+      state[k] = "toggle" in b.dataset && state[k] === v ? "all" : v;
+      apply();
+    });
+    const q = $("q");
+    q.addEventListener("input", () => { state.q = norm(q.value.trim()); apply(); });
+    $("clear").addEventListener("click", () => {
+      state.status = "all"; state.format = "all"; state.q = ""; q.value = "";
+      apply();
+      (document.querySelector('[data-filter][aria-pressed="true"]') || q).focus();
+    });
+  }
+  const dataOf = (el, b) => { el.dataset.id = b.id; el.dataset.status = b.s; el.dataset.format = b.f; el.dataset.text = norm(b.t + " " + b.a.join(" ")); };
+
+  const grid = $("grid"), panel = $("panel"), scrim = $("scrim");
+  let open = null, trigger = null;
+  const els = new Map();
+  const paint = (el, b) => {
+    el.dataset.status = b.s;
+    el.setAttribute("aria-label", label(b) + " Open details.");
+    el.querySelector(".bd").textContent = GLYPH[b.s];
+  };
+  BOOKS.forEach((b) => {
+    const el = document.createElement("button");
+    el.className = "card";
+    el.setAttribute("aria-haspopup", "dialog");
+    dataOf(el, b);
+    const w = document.createElement("span");
+    w.className = "wrap";
+    w.append(cover(b));
+    w.insertAdjacentHTML("beforeend", '<span class="bd" aria-hidden="true"></span>');
+    el.append(w);
+    paint(el, b);
+    el.addEventListener("click", () => openBook(b, el));
+    grid.append(el); els.set(b.id, el);
+  });
+  const cards = [...grid.children];
+  const layout = () => masonry(grid, 8, 104);
+
+  function counts() {
+    const n = { pending: 0, reading: 0, finished: 0 };
+    BOOKS.forEach((b) => n[b.s]++);
+    for (const s in n) $("n-" + s).textContent = n[s];
+    document.querySelectorAll(".dist i").forEach((i) => (i.style.flex = n[i.className.slice(2)] + " 1 0"));
+  }
+  function apply() {
+    cards.forEach((c) => (c.hidden = !matches(c)));
+    const shown = cards.filter((c) => !c.hidden).length;
+    refreshControls(cards);
+    $("status").textContent = shown === cards.length ? `${cards.length} books, newest first` : `Showing ${shown} of ${cards.length} books`;
+    $("empty").hidden = shown > 0;
+    layout();
+  }
+
+  function fill(b) {
+    $("p-status").textContent = `${GLYPH[b.s]} ${STATUS[b.s]}`;
+    document.querySelectorAll(".opt").forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.set === b.s)));
+  }
+  function openBook(b, el) {
+    open = b; trigger = el;
+    $("p-cover").replaceChildren(cover(b));
+    $("p-title").textContent = b.t;
+    $("p-by").textContent = by(b.a);
+    $("p-format").textContent = FORMAT[b.f];
+    $("p-date").textContent = fmtDate(b.d);
+    $("live").textContent = "";
+    fill(b);
+    $("app").inert = true;
+    panel.hidden = scrim.hidden = false;
+    $("p-close").focus();
+  }
+  function close() {
+    if (!open) return;
+    panel.hidden = scrim.hidden = true;
+    $("app").inert = false;
+    open = null;
+    apply(); // a status change may now hide the card under the active filter
+    (trigger.hidden ? document.querySelector('[data-filter][aria-pressed="true"]') || $("q") : trigger).focus();
+  }
+  $("p-close").addEventListener("click", close);
+  scrim.addEventListener("click", close);
+  $("p-opts").addEventListener("click", (e) => {
+    const o = e.target.closest("[data-set]");
+    if (!o || !open) return;
+    open.s = o.dataset.set;
+    fill(open); paint(trigger, open); counts();
+    $("live").textContent = `Status changed to ${STATUS[open.s]}.`;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!open) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    if (e.key === "Tab") {
+      const f = [...panel.querySelectorAll("button")];
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  bindFilters(apply);
+  let lastW = 0;
+  new ResizeObserver((es) => { const w = es[0].contentRect.width; if (w !== lastW) { lastW = w; layout(); } }).observe(document.body);
+  counts(); apply();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
+})();
+</script>
+</body>
+</html>
