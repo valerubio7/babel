@@ -57,5 +57,5 @@ Cada una puede llegar más adelante como una decisión propia. Ninguna pertenece
 
 ## Preguntas de producto abiertas
 
-- **Fechas de lectura.** Hoy el registro guarda solo el estado actual y la fecha de registro. Para que funcione como diario de lecturas probablemente haga falta guardar cuándo empezaste y terminaste cada libro, y si lo releíste. Queda para decidir antes de implementar el detalle del libro.
+- **Fechas de lectura.** Decidido: el registro guarda solo el estado actual y la fecha de registro; sin fechas de inicio y fin ni relecturas por ahora.
 - **Duplicados.** Dos ejemplares del mismo libro (una edición física y una digital) son dos libros distintos. Es la regla más simple, y coincide con "los libros que tenés".
