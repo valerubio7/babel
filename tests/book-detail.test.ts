@@ -460,3 +460,25 @@ test("natural concurrency: 30 × (edit ∥ delete) leave no dangling row and no 
     await reset();
   }
 }, 120_000);
+
+// --- review advisories (L10) ---
+
+test("an invalid edit without a cover change shows only the real field error, not the cover error", async () => {
+  const b = await seed();
+  const { state } = await update(b.id, { ...edit, title: "" });
+  expect(state?.errors?.title?.length).toBeGreaterThan(0);
+  expect(state?.errors?.cover).toBeUndefined();
+});
+
+test("authors no book of the user references any more are removed on edit and on delete; other users' authors stay", async () => {
+  const { author } = await import("../src/db/schema");
+  const names = async (userId: string) => (await db.select().from(author)).filter((a) => a.userId === userId).map((a) => a.name).sort();
+  const other = await seed(bob, { ...valid, author: ["Ana"] });
+  const b = await seed();
+  await update(b.id, { ...edit, author: ["Zed"] });
+  expect(await names(ada.id)).toEqual(["Zed"]);
+  await remove(b.id);
+  expect(await names(ada.id)).toEqual([]);
+  expect(await names(bob.id)).toEqual(["Ana"]);
+  expect((await rowOf(other.id))?.id).toBe(other.id);
+});

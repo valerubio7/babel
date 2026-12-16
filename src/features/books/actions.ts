@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { author, book, bookAuthor } from "@/db/schema";
 import { errorSummary, requireSession } from "@/lib/auth";
@@ -66,7 +66,7 @@ async function readInput(formData: FormData, requireCover: boolean) {
     const errors: NonNullable<CreateBookState["errors"]> = {};
     for (const issue of parsed.error?.issues ?? []) (errors[issue.path[0] as "title"] ??= []).push(issue.message);
     if (coverId?.error) errors.coverId = coverId.error.issues.map((i) => i.message);
-    if (noCover) errors.cover = [NEITHER_ERROR];
+    if (noCover && requireCover) errors.cover = [NEITHER_ERROR];
     return { state: { errors, values } satisfies CreateBookState };
   }
   return { input: parsed.data, values, uploadBytes: hasUpload ? bytes : null, coverId: coverId?.data ?? null };
@@ -258,6 +258,7 @@ export async function updateBook(_prev: BookActionState, formData: FormData): Pr
         .where(eq(book.id, current.id));
       await tx.delete(bookAuthor).where(eq(bookAuthor.bookId, current.id));
       await linkAuthors(tx, user.id, current.id, input.authors);
+      await pruneAuthors(tx, user.id);
     });
   } catch (error) {
     const gone = error instanceof BookGone; // deleted by another request meanwhile
@@ -271,6 +272,11 @@ export async function updateBook(_prev: BookActionState, formData: FormData): Pr
 
 class BookGone extends Error {}
 
+/** Removes the user's authors that no book of theirs references any more, so edits and deletes cannot grow the author table without bound. */
+async function pruneAuthors(tx: Tx, userId: string) {
+  await tx.execute(sql`DELETE FROM author WHERE user_id = ${userId} AND NOT EXISTS (SELECT 1 FROM book_author WHERE book_author.author_id = author.id)`);
+}
+
 /** Delete from a form (`bookId`): the row (book_author cascades), then its cover file after the commit. Unknown or another user's book → `NOT_FOUND`, nothing deleted. */
 export async function deleteBook(_prev: BookActionState, formData: FormData): Promise<BookActionState> {
   const { user } = await requireSession();
@@ -278,7 +284,11 @@ export async function deleteBook(_prev: BookActionState, formData: FormData): Pr
   if (!bookId.success) return NOT_FOUND;
   let deleted: { coverKey: string }[];
   try {
-    deleted = await db.delete(book).where(and(eq(book.id, bookId.data), eq(book.userId, user.id))).returning({ coverKey: book.coverKey });
+    deleted = await db.transaction(async (tx) => {
+      const rows = await tx.delete(book).where(and(eq(book.id, bookId.data), eq(book.userId, user.id))).returning({ coverKey: book.coverKey });
+      if (rows.length) await pruneAuthors(tx, user.id);
+      return rows;
+    });
   } catch (error) {
     console.error("Deleting the book failed:", errorSummary(error));
     return { error: "We couldn't delete the book. Try again." };
