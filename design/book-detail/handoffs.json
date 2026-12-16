@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-bookplate-page.html",
+  "handoffs": {
+    "01-bookplate-page.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-16T01:30:31.341Z",
+      "startedAt": null,
+      "implementedAt": null,
+      "feature": "odd/tasks/book-detail.md"
+    }
+  }
+}
