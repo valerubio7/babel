@@ -50,11 +50,11 @@ beforeAll(async () => {
 });
 afterAll(() => rm(root, { recursive: true, force: true }));
 
-test("saveCover writes <bookId>-<sha256 first 16 hex>.webp under the user and returns the key", async () => {
+test("saveCover writes <bookId>-<16 random hex>.webp under the user and returns the key; the same bytes never share a key", async () => {
   const bytes = (await processCover(await image(300, 450).png().toBuffer())).bytes;
   const bookId = "0f8fad5b-d9cb-469f-a165-70867728950e";
-  const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 16);
   const key = await saveCover("user123", bookId, bytes);
-  expect(key).toBe(`user123/${bookId}-${hash}.webp`);
+  expect(key).toMatch(new RegExp(`^user123/${bookId}-[0-9a-f]{16}\\.webp$`));
+  expect(await saveCover("user123", bookId, bytes)).not.toBe(key);
   expect(Buffer.from(await readFile(join(root, key)))).toEqual(Buffer.from(bytes));
 });

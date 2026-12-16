@@ -209,7 +209,7 @@ export async function updateStatus(_prev: BookActionState, formData: FormData): 
 
 /**
  * Edit from a form: `bookId`, then the same fields as createBook. A non-empty `cover` file wins, else a `coverId`, else the current cover stays.
- * The new file is written first; one transaction updates the row and replaces its authors; the old file is deleted after the commit.
+ * The new file (a unique key) is written first; one transaction locks the row (`FOR UPDATE`, which fixes the old key), updates it and replaces its authors; the old file is deleted after the commit.
  * Authors no longer used by any book of the user are kept (harmless rows, `listBooks` reads through book_author).
  */
 export async function updateBook(_prev: BookActionState, formData: FormData): Promise<BookActionState> {
@@ -244,26 +244,28 @@ export async function updateBook(_prev: BookActionState, formData: FormData): Pr
       return { error: SAVE_ERROR, values };
     }
   }
-  const replaced = newKey !== undefined && newKey !== current.coverKey; // identical bytes give the same key: that file is the current one, never delete it
 
+  let oldKey: string | undefined;
   try {
     await db.transaction(async (tx) => {
-      const updated = await tx
+      // The row lock makes the key read here the one this commit replaces: concurrent edits and deletes of the book queue behind it.
+      const [locked] = await tx.select({ coverKey: book.coverKey }).from(book).where(and(eq(book.id, current.id), eq(book.userId, user.id))).for("update");
+      if (!locked) throw new BookGone();
+      oldKey = locked.coverKey;
+      await tx
         .update(book)
         .set({ title: input.title, status: input.status, format: input.format, updatedAt: new Date(), ...(cover && { coverKey: newKey, coverWidth: cover.width, coverHeight: cover.height }) })
-        .where(and(eq(book.id, current.id), eq(book.userId, user.id)))
-        .returning({ id: book.id });
-      if (!updated.length) throw new BookGone();
+        .where(eq(book.id, current.id));
       await tx.delete(bookAuthor).where(eq(bookAuthor.bookId, current.id));
       await linkAuthors(tx, user.id, current.id, input.authors);
     });
   } catch (error) {
     const gone = error instanceof BookGone; // deleted by another request meanwhile
     if (!gone) console.error("Saving the book failed:", errorSummary(error));
-    if (replaced) await deleteFile(newKey!.split("/")).catch(() => {}); // no orphan file; the current one stays
+    if (newKey) await deleteFile(newKey.split("/")).catch(() => {}); // no orphan file; the current one stays
     return gone ? { ...NOT_FOUND, values } : { error: SAVE_ERROR, values };
   }
-  if (replaced) await dropCover(current.coverKey, "Deleting the old cover");
+  if (newKey) await dropCover(oldKey!, "Deleting the old cover"); // keys are unique per save, so this never touches the new file
   redirect(`/library/${current.id}`);
 }
 

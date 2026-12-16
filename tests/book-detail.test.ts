@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, mock, spyOn, test } from "bun:t
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { sql } from "drizzle-orm";
 import sharp from "sharp";
 import { resetDb, signUpUser } from "./helpers";
 
@@ -12,6 +13,23 @@ mock.module("next/headers", () => ({ headers: async () => new Headers({ cookie }
 mock.module("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`NEXT_REDIRECT:${to}`);
+  },
+}));
+
+// Hooks around saveCover let a test run another action while this one is between "file written" and "row committed".
+const realCovers = { ...(await import("../src/lib/covers")) }; // a copy: the module namespace itself is replaced by the mock
+const hooks: { pre?: () => Promise<unknown>; post?: () => Promise<unknown> } = {};
+mock.module("../src/lib/covers", () => ({
+  ...realCovers,
+  saveCover: async (...args: Parameters<typeof realCovers.saveCover>) => {
+    const pre = hooks.pre;
+    hooks.pre = undefined;
+    await pre?.();
+    const key = await realCovers.saveCover(...args);
+    const post = hooks.post;
+    hooks.post = undefined;
+    await post?.();
+    return key;
   },
 }));
 
@@ -40,6 +58,10 @@ beforeAll(async () => {
 afterEach(async () => {
   globalThis.fetch = realFetch;
   mock.restore();
+  hooks.pre = hooks.post = undefined;
+  await db.execute(sql`DROP TRIGGER IF EXISTS probe_fail ON book_author`);
+  await db.execute(sql`DROP TRIGGER IF EXISTS probe_fail_book ON book`);
+  await db.execute(sql`DROP FUNCTION IF EXISTS probe_fail()`);
   const { book, author, rateLimit } = await import("../src/db/schema");
   await db.delete(book);
   await db.delete(author);
@@ -251,12 +273,13 @@ test("a database failure during updateBook removes the new file and leaves the o
   expect(await files()).toEqual([b.coverKey]);
 });
 
-test("a cover whose bytes equal the current one keeps the file (same key is never deleted)", async () => {
+test("a cover whose bytes equal the current one still gets a new key and the old file is deleted", async () => {
   const b = await seed();
   const out = await update(b.id, { ...edit, coverId: "11" });
   expect(out.redirectedTo).toBe(`/library/${b.id}`);
-  expect((await rowOf(b.id)).coverKey).toBe(b.coverKey);
-  expect(await files()).toEqual([b.coverKey]);
+  const row = await rowOf(b.id);
+  expect(row.coverKey).not.toBe(b.coverKey);
+  expect(await files()).toEqual([row.coverKey]);
 });
 
 test("updateBook on another user's book is not found and changes nothing", async () => {
@@ -322,3 +345,118 @@ test("when the cover file cannot be deleted after the commit the row is gone and
   expect(await rowOf(b.id)).toBeUndefined();
   expect(logged.mock.calls.map((c) => c.join(" "))).toEqual(["Deleting the cover failed: Error"]);
 });
+
+// --- concurrency: every committed row points to an existing file and every file is referenced (verify L7) ---
+
+async function expectConsistent() {
+  const { book } = await import("../src/db/schema");
+  const keys = (await db.select().from(book)).map((b) => b.coverKey).sort();
+  expect((await files()).sort()).toEqual(keys);
+}
+const upload = (bytes: Buffer) => new File([bytes as BlobPart], "c.png", { type: "image/png" });
+
+test("R3: a same-bytes edit overlapped by a cover change that commits first does not leave a row pointing to a missing file", async () => {
+  const b = await seed();
+  hooks.post = () => update(b.id, { ...edit, title: "Inner", coverId: "21" }); // runs after the outer edit wrote its file, before it commits
+  const out = await update(b.id, { ...edit, title: "Outer", coverId: "11" });
+  expect(out.redirectedTo).toBe(`/library/${b.id}`);
+  expect((await rowOf(b.id)).title).toBe("Outer");
+  await expectConsistent();
+  expect(await files()).toHaveLength(1);
+});
+
+test("R2: a delete that lands before an edit saves its cover leaves no row and no file", async () => {
+  const b = await seed();
+  hooks.pre = () => remove(b.id);
+  const out = await update(b.id, { ...edit, coverId: "11" });
+  expect(out.state).toMatchObject({ notFound: true });
+  expect(await rowOf(b.id)).toBeUndefined();
+  expect(await files()).toEqual([]);
+});
+
+test("two overlapping cover changes leave one row, its file, and no orphan", async () => {
+  const b = await seed();
+  const third = await sharp({ create: { width: 100, height: 150, channels: 3, background: "#339933" } }).png().toBuffer();
+  hooks.post = () => update(b.id, { ...edit, title: "Inner", cover: upload(third) });
+  const out = await update(b.id, { ...edit, title: "Outer", coverId: "21" });
+  expect(out.redirectedTo).toBe(`/library/${b.id}`);
+  expect(await rowOf(b.id)).toMatchObject({ title: "Outer", coverWidth: 200 });
+  await expectConsistent();
+  expect(await files()).toHaveLength(1);
+});
+
+test("D3: a real database failure while replacing authors rolls everything back and removes the new file", async () => {
+  const b = await seed();
+  const { book } = await import("../src/db/schema");
+  const snapshot = async () => ({ books: await db.select().from(book), links: await links(), files: (await files()).sort() });
+  const before = await snapshot();
+  await db.execute(sql`CREATE FUNCTION probe_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'probe'; END $$`);
+  await db.execute(sql`CREATE TRIGGER probe_fail BEFORE INSERT ON book_author FOR EACH ROW EXECUTE FUNCTION probe_fail()`);
+  const logged = spyOn(console, "error").mockImplementation(() => {});
+  const out = await update(b.id, { ...edit, coverId: "21" });
+  const lines = logged.mock.calls.map((c) => c.join(" "));
+  mock.restore();
+  expect(out.state).toMatchObject({ error: "We couldn't save the book. Try again." });
+  expect(lines).toEqual(["Saving the book failed: P0001"]);
+  expect(await snapshot()).toEqual(before);
+});
+
+test("D2: a real database failure on delete keeps the row and its file", async () => {
+  const b = await seed();
+  await db.execute(sql`CREATE FUNCTION probe_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'probe'; END $$`);
+  await db.execute(sql`CREATE TRIGGER probe_fail_book BEFORE DELETE ON book FOR EACH ROW EXECUTE FUNCTION probe_fail()`);
+  const logged = spyOn(console, "error").mockImplementation(() => {});
+  const out = await remove(b.id);
+  const lines = logged.mock.calls.map((c) => c.join(" "));
+  mock.restore();
+  expect(out.state).toEqual({ error: "We couldn't delete the book. Try again." });
+  expect(lines).toEqual(["Deleting the book failed: P0001"]);
+  expect(await rowOf(b.id)).toBeDefined();
+  expect(await files()).toEqual([b.coverKey]);
+});
+
+test("O1: another user's book and a missing id get identical answers from all three actions, and nothing changes", async () => {
+  const b = await seed();
+  const missing = "00000000-0000-4000-8000-000000000000";
+  const before = await rowOf(b.id);
+  for (const run of [(id: string) => setStatus(id, "finished", bob), (id: string) => update(id, { ...edit, coverId: "21" }, bob), (id: string) => remove(id, bob)]) {
+    expect((await run(b.id)).state).toEqual((await run(missing)).state);
+  }
+  expect(await rowOf(b.id)).toEqual(before);
+  expect(await files()).toEqual([b.coverKey]);
+});
+
+test("O3: spoofed owner, id and cover key fields change nothing", async () => {
+  const b = await seed();
+  const other = await seed(bob, { ...valid, title: "Bob's" });
+  const spoof = { userId: bob.id, user_id: bob.id, coverKey: other.coverKey, cover_key: other.coverKey, id: other.id };
+  expect((await update(b.id, { ...edit, ...spoof })).redirectedTo).toBe(`/library/${b.id}`);
+  expect(await rowOf(b.id)).toMatchObject({ userId: ada.id, title: "Hopscotch", coverKey: b.coverKey });
+  expect(await rowOf(other.id)).toMatchObject({ userId: bob.id, title: "Bob's", coverKey: other.coverKey });
+  expect((await remove(other.id, ada)).state).toMatchObject({ notFound: true });
+  expect(await rowOf(other.id)).toBeDefined();
+});
+
+async function reset() {
+  const { book, author } = await import("../src/db/schema");
+  await db.delete(book);
+  await db.delete(author);
+  await rm(root, { recursive: true, force: true });
+}
+test("natural concurrency: 30 × (same-cover edit ∥ cover-change edit) leave no dangling row and no orphan", async () => {
+  for (let i = 0; i < 30; i++) {
+    const b = await seed();
+    await Promise.all([update(b.id, { ...edit, title: "A", coverId: "11" }), update(b.id, { ...edit, title: "B", coverId: "21" })]);
+    await expectConsistent();
+    await reset();
+  }
+}, 120_000);
+
+test("natural concurrency: 30 × (edit ∥ delete) leave no dangling row and no orphan", async () => {
+  for (let i = 0; i < 30; i++) {
+    const b = await seed();
+    await Promise.all([update(b.id, { ...edit, coverId: i % 2 ? "11" : "21" }), remove(b.id)]);
+    await expectConsistent();
+    await reset();
+  }
+}, 120_000);

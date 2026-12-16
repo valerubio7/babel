@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { writeFile } from "./storage";
 
@@ -27,10 +27,9 @@ export async function processUpload(bytes: Uint8Array) {
   return processCover(bytes);
 }
 
-/** Writes the WebP as `<bookId>-<sha256 first 16 hex>.webp` and returns the cover key `<userId>/<file>`. */
+/** Writes the WebP as `<bookId>-<16 random hex>.webp` and returns the cover key `<userId>/<file>`. The name is never derived from the content: two saves (even of the same bytes) never share a key, so deleting one book's old cover can never remove the file another save just wrote. */
 export async function saveCover(userId: string, bookId: string, bytes: Uint8Array) {
-  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-  const segments = [userId, `${bookId}-${hash}.webp`];
+  const segments = [userId, `${bookId}-${randomBytes(8).toString("hex")}.webp`];
   await writeFile(segments, bytes);
   return segments.join("/");
 }
