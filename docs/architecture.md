@@ -190,7 +190,7 @@ El rate limit de Better Auth (3 intentos por 10 s en sign-in/sign-up, solo activ
 La app asume **exactamente un proxy inverso** (Traefik de Dokploy) delante, y que ese proxy pone `x-real-ip` y no confía en headers `X-Forwarded-*`/`X-Real-Ip` que traiga el cliente (comportamiento por defecto de Traefik, sin `forwardedHeaders.trustedIPs`). Después de cada cambio de proxy o de deploy inicial:
 
 1. Mandar `curl -H 'X-Real-Ip: 1.2.3.4' https://<dominio>/api/auth/get-session` y comprobar en la tabla `rate_limit` (o repitiendo 4 intentos de login) que la clave usa la IP real y no `1.2.3.4`.
-2. Si el log muestra `No x-real-ip header...`, la app está recibiendo tráfico sin pasar por el proxy: corregir antes de abrir al público.
+2. Si aparece una clave `no-trusted-ip|<ruta>` en `rate_limit`, o el log muestra `No x-real-ip header on a sign-in/sign-up request` (formularios) o `Rate limiting could not determine a client IP` (Better Auth), la app está recibiendo tráfico sin pasar por el proxy: corregir antes de abrir al público.
 
 No se pudo verificar el comportamiento de Traefik desde este entorno; el chequeo es la forma de confirmarlo en el servidor.
 
@@ -207,11 +207,13 @@ Next no puede rechazar un cuerpo antes de leerlo (ver regla 10), así que el top
 
 ## Deploy en Dokploy
 
-- **App:** un `Dockerfile` basado en la imagen oficial de Bun que instala dependencias, corre `bun run build` y arranca con `bun run start`. Next.js con `output: "standalone"` si hace falta achicar la imagen.
+Guía paso a paso: [deploy.md](deploy.md). Decisiones:
+
+- **App:** `Dockerfile` multi-stage sobre `oven/bun` (Debian, por los binarios de sharp), usuario no root. Sin `output: "standalone"`: el contenedor necesita `drizzle-orm` y `postgres` para migrar y la app se prueba con `next start` sobre Bun. El build usa valores falsos de entorno solo en su etapa; la imagen final no los lleva.
 - **Postgres:** un servicio de base de datos de Dokploy en el mismo servidor. La app lo usa por `DATABASE_URL`.
-- **Portadas:** un volumen persistente montado en `COVERS_DIR`. Sin el volumen, cada redeploy borraría las portadas.
-- **Migraciones:** `bun run db:migrate` antes de arrancar la nueva versión.
-- **Backups:** el registro vive en dos lugares, la base y el volumen de portadas. Hay que respaldar los dos; Dokploy tiene backups programados para la base, el volumen necesita su propia copia.
+- **Portadas:** un volumen persistente montado en `COVERS_DIR=/data/covers`. Sin el volumen, cada redeploy borraría las portadas.
+- **Migraciones:** el comando de inicio corre `bun run db:migrate:prod` (`scripts/migrate.ts`: valida las variables de auth y aplica las migraciones con `DATABASE_URL`; no usa drizzle-kit ni carga archivos de entorno) y después arranca el servidor; si algo falla, el contenedor sale con error antes de `next start`. Que la versión anterior siga sirviendo depende del health check y del *Update Config* de Swarm (deploy.md, paso 3b). `bun run db:migrate` queda para desarrollo.
+- **Backups:** el registro vive en dos lugares, la base y el volumen de portadas. Hay que respaldar los dos; Dokploy tiene backups programados para la base, el volumen necesita su propia copia (ver deploy.md).
 
 ## Orden de construcción
 

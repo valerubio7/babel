@@ -20,6 +20,10 @@ En `.env.local` van `DATABASE_URL`, `BETTER_AUTH_SECRET` (generalo con `openssl 
 
 La base local queda en `postgres://postgres:postgres@localhost:5434/babel`.
 
+## Deploy
+
+Dokploy con `Dockerfile` y Postgres propio: ver [docs/deploy.md](docs/deploy.md).
+
 ## Scripts
 
 - `bun run dev` — servidor de desarrollo
@@ -29,4 +33,5 @@ La base local queda en `postgres://postgres:postgres@localhost:5434/babel`.
 - `bun run lint` — ESLint
 - `bun run db:generate` — genera una migración SQL desde `src/db/schema.ts`
 - `bun run db:migrate` — aplica las migraciones sobre `DATABASE_URL`
+- `bun run db:migrate:prod` — migraciones para producción (`scripts/migrate.ts`: valida las variables de auth y migra con `DATABASE_URL`, sin drizzle-kit; lo corre la imagen al arrancar. Local: Bun carga solo el archivo de entorno que haya en la carpeta)
 - `bun run db:seed <email>` — reemplaza los libros de una cuenta ya existente por los 32 libros de ejemplo, con portadas generadas en `COVERS_DIR` (se niega con `NODE_ENV=production` salvo `--force`)

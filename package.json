@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:generate": "bun --bun drizzle-kit generate",
     "db:migrate": "bun --bun drizzle-kit migrate",
+    "db:migrate:prod": "bun scripts/migrate.ts",
     "db:seed": "bun scripts/seed.ts",
     "test": "bun test"
   },
