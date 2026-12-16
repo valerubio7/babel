@@ -13,7 +13,7 @@ Branch: `feat/book-detail` (stacked on `feat/hardening`). Delivery strategy: `as
 
 ## Tasks
 
-- [ ] T1 — S1–S4 — 3 detail directions in `design/book-detail/` (Ex libris) — worker — commit: _pending_
+- [x] T1 — S1–S4 — 3 detail directions in `design/book-detail/` (Ex libris) — worker — commit: this commit (design: add book detail directions)
 - [ ] T2 — after the user picks — implementation (detail page, status change, edit with cover change, delete) — commit: _pending_
 - [ ] T3 — independent verification — gentle-ai-verify — commit: none
 
@@ -21,3 +21,4 @@ Branch: `feat/book-detail` (stacked on `feat/hardening`). Delivery strategy: `as
 
 - **L1** (user, verbatim): "vamos con el 1" — reply to "¿Con cuál seguimos?" (1 = book detail).
 - **L2** (user answers): reading dates "Solo el estado actual"; cover on edit "Sí"; design "Sí, direcciones primero". `docs/product.md` open question updated accordingly.
+- **L3** (T1): design directions in `design/book-detail/` — 01-bookplate-page (full page, in-place edit), 02-library-panel (side panel / bottom sheet, Prev/Next), 03-catalog-card (focused index card, edit as a card state); Ex libris, S1–S4 covered; parent reviewed the detail frames; none chosen yet, `design.json` links this feature.

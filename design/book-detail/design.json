@@ -1,0 +1,10 @@
+{
+  "title": "Babel — Book detail",
+  "brief": "Book detail for Babel (docs/product.md flow 4, \"Abrir un libro\"), in the Ex libris system. S1: open a book and see a large cover with title, authors, status, format and registration date (\"Registered Dec 9, 2026\"); change status with one click; edit or delete. S2: only the current reading status (no start/finish dates). S3: edit can change the cover by uploading another image or choosing another Open Library edition through a search; the old cover file is deleted. S4: directions first. Each direction shows the same frames: detail, status changed with a Saved confirmation, edit, choose another edition, delete confirmation (\"Delete Nuestra parte de noche? This removes the book and its cover.\"), a field error, and a 390 mobile frame. Main content: Nuestra parte de noche by Mariana Enriquez (Reading, Physical).",
+  "feature": "odd/tasks/book-detail.md",
+  "artboards": [
+    { "file": "01-bookplate-page.html", "title": "Bookplate page", "tradeoff": "Gains the largest cover and a calm one-object page where edit, cover change and delete all happen in place on one URL; costs leaving the library to open a book (no stepping between books), and a narrow form beside the cover when editing.", "width": 1440, "height": 9350 },
+    { "file": "02-library-panel.html", "title": "Library panel", "tradeoff": "Gains the fastest flow: open from the grid, change status, step Prev/Next and see the change land behind the panel (bottom sheet on mobile); costs a smaller 240px cover, a cramped 480px form, and a modal layer that dims the library and needs focus trapping.", "width": 1440, "height": 9340 },
+    { "file": "03-catalog-card.html", "title": "Catalog card", "tradeoff": "Gains the strongest Ex libris character and consistency with the add-book focused card, with one clear state at a time (detail, edit, edition search, delete); costs a smaller 220px cover, no stepping between books, and a decorative call number (N.º 042) that is only real if the app keeps a registration counter.", "width": 1440, "height": 8360 }
+  ]
+}
