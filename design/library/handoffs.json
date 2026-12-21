@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "08-dark-panel.html",
+  "handoffs": {
+    "08-dark-panel.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-21T18:53:35.954Z",
+      "startedAt": "2026-12-21T18:53:40.854Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/babel-foundation.md"
+    }
+  }
+}

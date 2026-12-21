@@ -205,7 +205,7 @@ test("?delete=1 renders the confirmation; posting it deletes the book and its fi
 test("the modal slot does not break /library and /library/new", async () => {
   const lib = await page("/library");
   expect(lib.res.status).toBe(200);
-  expect(lib.html).toContain("Your library");
+  expect(lib.html).toContain("All books");
   expect(lib.html).not.toContain('role="dialog"');
   expect(lib.html).toContain(`href="/library/${rayuela}"`);
   const add = await page("/library/new");

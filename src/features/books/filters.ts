@@ -59,6 +59,10 @@ export function countBooks(books: LibraryBook[], f: Filters) {
   };
 }
 
+/** Heading of the library view: "All books", one label, or "Reading · Digital" when both filters are set. */
+export const viewTitle = ({ status, format }: Filters) =>
+  status === "all" && format === "all" ? "All books" : [status === "all" ? null : STATUS_LABEL[status], format === "all" ? null : FORMAT_LABEL[format]].filter(Boolean).join(" · ");
+
 export const summary = (shown: number, total: number) => {
   const noun = total === 1 ? "book" : "books";
   return shown === total ? `${total} ${noun}` : `Showing ${shown} of ${total} ${noun}`;

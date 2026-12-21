@@ -7,6 +7,7 @@ import {
   parseFilters,
   summary,
   toQuery,
+  viewTitle,
   type LibraryBook,
 } from "../src/features/books/filters";
 import { columnsFor, placeColumns } from "../src/features/books/masonry-layout";
@@ -73,6 +74,14 @@ test("summary text for the live region", () => {
   expect(summary(2, 5)).toBe("Showing 2 of 5 books");
   expect(summary(1, 1)).toBe("1 book");
   expect(summary(0, 5)).toBe("Showing 0 of 5 books");
+});
+
+test("viewTitle: All books, one label, or both joined", () => {
+  expect(viewTitle(ALL)).toBe("All books");
+  expect(viewTitle({ ...ALL, q: "borges" })).toBe("All books");
+  expect(viewTitle({ ...ALL, status: "finished" })).toBe("Finished");
+  expect(viewTitle({ ...ALL, format: "physical" })).toBe("Physical");
+  expect(viewTitle({ status: "reading", format: "digital", q: "" })).toBe("Reading · Digital");
 });
 
 test("authorLine and bookLabel follow 07", () => {

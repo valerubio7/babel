@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Lockup } from "@/components/brand/Lockup";
-import { signOut } from "./actions";
+import { SignOut } from "./SignOut";
 
 /** Header shared by the library screens: wordmark, optional middle slot (search), actions and Sign out. */
 export function AppHeader({ search, addBook }: { search?: ReactNode; addBook?: boolean }) {
@@ -17,11 +17,7 @@ export function AppHeader({ search, addBook }: { search?: ReactNode; addBook?: b
             <span aria-hidden="true">+</span> <span className="max-[760px]:sr-only">Add book</span>
           </Link>
         )}
-        <form action={signOut} className="max-[760px]:col-start-2 max-[760px]:row-start-1">
-          <button type="submit" className="min-h-11 cursor-pointer rounded-control px-s3 font-sans text-meta text-muted hover:text-accent">
-            Sign out
-          </button>
-        </form>
+        <SignOut className="max-[760px]:col-start-2 max-[760px]:row-start-1" />
       </div>
     </header>
   );

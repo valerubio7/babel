@@ -51,6 +51,13 @@
       "tradeoff": "Keeps 01's cover-first masonry and adds a Reading band with big covers on top, with lighter captions (title, author, a small status icon), so what you are reading now is the first thing you see; in exchange the grid only holds pending and finished books, and the status shows as an icon instead of a word.",
       "width": 1440,
       "height": 900
+    },
+    {
+      "file": "08-dark-panel.html",
+      "title": "Dark sidebar",
+      "tradeoff": "Closest to the reference, as a full page: dark, quiet, a sidebar that folds when you click the BABEL logo (icon rail on desktop, logo row only on phones) where status and format are permanent views, a Now reading card at its foot and covers on a shared shelf baseline; it inverts Babel's paper-and-ink brand (the system has no dark mode yet), drops the Reading band, and the open sidebar costs about one grid column.",
+      "width": 1440,
+      "height": 900
     }
   ]
 }

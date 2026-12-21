@@ -1,61 +1,59 @@
-"use client";
+import type { ReactNode } from "react";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+// `data-rail` on the shell (class group/shell) = desktop sidebar folded to the icon rail. Class names are literal so Tailwind sees them.
+export type Option<V extends string> = { value: V; label: string; count: number; icon: ReactNode };
 
-export type Option<V extends string> = { value: V; label: string; count?: number; icon?: ReactNode };
+/** One sidebar entry: icon, label, count. In the rail the label stays for screen readers and the title is the tooltip. */
+export function NavButton({ id, label, count, icon, pressed, onClick }: { id: string; label: string; count: number; icon: ReactNode; pressed: boolean; onClick: () => void }) {
+  return (
+    <li className="max-[760px]:flex-none">
+      <button
+        id={id}
+        type="button"
+        aria-pressed={pressed}
+        title={`${label} · ${count}`}
+        onClick={onClick}
+        className="flex min-h-11 w-full cursor-pointer items-center gap-s3 rounded-control px-s3 font-sans text-meta text-muted hover:bg-band hover:text-ink aria-pressed:bg-band aria-pressed:text-ink min-[761px]:group-data-[rail]/shell:justify-center min-[761px]:group-data-[rail]/shell:px-0 max-[760px]:rounded-pill max-[760px]:px-s4 max-[760px]:whitespace-nowrap"
+      >
+        <span aria-hidden="true" className="flex flex-none">
+          {icon}
+        </span>
+        <span className="min-[761px]:group-data-[rail]/shell:sr-only">{label}</span>
+        <span className="ml-auto text-label tabular-nums opacity-80 min-[761px]:group-data-[rail]/shell:hidden max-[760px]:ml-0">{count}</span>
+      </button>
+    </li>
+  );
+}
 
-/** Segmented pill filter. Buttons with aria-pressed; on narrow screens the track scrolls and fades when it overflows. */
+/** A captioned group of toggle buttons. Clicking the pressed one returns it to "all". */
 export function FilterGroup<V extends string>({
   name,
-  label,
   caption,
   options,
   value,
   onChange,
 }: {
   name: string;
-  label: string;
   caption: string;
   options: Option<V>[];
-  value: V;
-  onChange: (value: V) => void;
+  value: V | "all";
+  onChange: (value: V | "all") => void;
 }) {
-  const track = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
-  useEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    const check = () => setMore(el.scrollWidth > el.clientWidth + 1);
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
+  const head = `${name}-caption`;
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 items-center gap-s3 max-[760px]:flex-col max-[760px]:items-stretch max-[760px]:gap-s1">
-      <span aria-hidden="true" className="font-sans text-label font-semibold uppercase tracking-[.16em] text-muted">
-        {caption}
-      </span>
-      <div
-        ref={track}
-        className={`flex gap-s1 rounded-pill bg-band p-s1 max-[760px]:w-fit max-[760px]:max-w-full max-[760px]:overflow-x-auto max-[760px]:[scrollbar-width:none] max-[760px]:[&::-webkit-scrollbar]:hidden ${more ? "max-[760px]:[mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)]" : ""}`}
+    <div className="max-[760px]:flex-none">
+      {/* Folded rail: the caption text goes away and only the rule is left. */}
+      <p
+        id={head}
+        className="mt-s4 border-t border-line px-s3 pt-s5 pb-s2 font-sans text-label font-semibold uppercase tracking-[.16em] text-muted max-[760px]:hidden min-[761px]:group-data-[rail]/shell:mt-s3 min-[761px]:group-data-[rail]/shell:px-0 min-[761px]:group-data-[rail]/shell:pt-s3 min-[761px]:group-data-[rail]/shell:pb-0"
       >
+        <span className="min-[761px]:group-data-[rail]/shell:sr-only">{caption}</span>
+      </p>
+      <ul aria-labelledby={head} className="flex flex-col gap-0.5 max-[760px]:flex-row max-[760px]:gap-s2">
         {options.map((o) => (
-          <button
-            key={o.value}
-            id={`${name}-${o.value}`}
-            type="button"
-            aria-pressed={o.value === value}
-            onClick={() => onChange(o.value)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-s2 whitespace-nowrap rounded-pill font-sans px-s4 text-meta text-muted hover:text-ink focus-visible:outline-offset-1 aria-pressed:bg-ink aria-pressed:text-paper"
-          >
-            {o.icon}
-            {o.label}
-            {o.count !== undefined && <span className="text-label tabular-nums opacity-80">{o.count}</span>}
-          </button>
+          <NavButton key={o.value} id={`${name}-${o.value}`} label={o.label} count={o.count} icon={o.icon} pressed={o.value === value} onClick={() => onChange(o.value === value ? "all" : o.value)} />
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
