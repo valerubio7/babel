@@ -2,18 +2,18 @@
 
 /* Single source of truth for the design system. Mirrors design/brand/01-ex-libris.html (Ex libris). */
 @theme {
-  --color-paper: #f3eee2;
-  --color-surface: #fbf8f1;
-  --color-band: #ebe3d0;
-  --color-ink: #1b1714;
-  --color-ink-hover: #3a342d;
-  --color-muted: #5a5247;
-  --color-line: #d2c8b2;
+  --color-paper: #1b1714;
+  --color-surface: #26211c;
+  --color-band: #2e2823;
+  --color-ink: #f3eee2;
+  --color-ink-hover: #d9d1c1;
+  --color-muted: #a69e91;
+  --color-line: #3a332d;
   --color-accent: #7b1e2d;
-  --color-accent-hover: #5c1421;
+  --color-accent-hover: #93283a;
   --color-on-accent: #fbf8f1;
   --color-accent-on-ink: #d89aa4;
-  --color-success: #2f5f3f;
+  --color-success: #8fb89a;
 
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -53,8 +53,8 @@
   --radius-band: 2px;
   --radius-cover: 2px 3px 3px 2px;
 
-  --shadow-cover-edge: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-  --shadow-cover-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 14px 24px -14px rgba(40, 30, 10, 0.45);
+  --shadow-cover-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-cover-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 14px 24px -14px rgba(0, 0, 0, 0.8);
 
   --duration-hover: 0.25s;
   --duration-layout: 0.5s;
@@ -66,6 +66,7 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  color-scheme: dark;
   font: var(--text-body) / var(--text-body--line-height) var(--font-serif);
 }
 
@@ -76,7 +77,7 @@ h3 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-accent-on-ink);
   outline-offset: 3px;
 }
 
@@ -119,8 +120,8 @@ h3 {
   text-transform: uppercase;
   white-space: nowrap;
   &:hover {
-    color: var(--color-accent);
-    border-color: var(--color-accent);
+    color: var(--color-accent-on-ink);
+    border-color: var(--color-accent-on-ink);
   }
 }
 
@@ -139,17 +140,17 @@ h3 {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
   &:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-on-ink);
   }
 }
 
 /* Sign-in and sign-up: the "Ex libris" kicker with its rule, and the quiet inline link. */
 @utility auth-kicker {
-  @apply flex items-center gap-s4 font-sans text-label font-semibold uppercase tracking-[0.2em] text-accent after:h-px after:flex-1 after:bg-line;
+  @apply flex items-center gap-s4 font-sans text-label font-semibold uppercase tracking-[0.2em] text-accent-on-ink after:h-px after:flex-1 after:bg-line;
 }
 
 @utility auth-link {
-  @apply inline-block py-s3 font-semibold text-ink underline decoration-[1.5px] underline-offset-4 hover:text-accent;
+  @apply inline-block py-s3 font-semibold text-ink underline decoration-[1.5px] underline-offset-4 hover:text-accent-on-ink;
 }
 
 /* Add-book card (design/system.md "Add a book"): field label, field and the form alert. */
@@ -162,5 +163,5 @@ h3 {
 }
 
 @utility alert {
-  @apply flex items-start gap-s3 rounded-control border border-l-4 border-ink border-l-accent bg-accent/8 px-s4 py-s3 font-sans text-[15px]/[1.4] font-semibold text-ink;
+  @apply flex items-start gap-s3 rounded-control border border-l-4 border-ink border-l-accent-on-ink bg-accent-on-ink/10 px-s4 py-s3 font-sans text-[15px]/[1.4] font-semibold text-ink;
 }

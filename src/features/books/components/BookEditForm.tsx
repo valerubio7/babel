@@ -89,7 +89,7 @@ export function BookEditForm({
         </div>
         <div className="grid w-full max-w-[400px] justify-items-stretch gap-s3 text-center">
           <p className="field-label m-0">Cover</p>
-          <label className="btn-ghost has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent">
+          <label className="btn-ghost has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent-on-ink">
             Upload another image
             <input
               id="cover"

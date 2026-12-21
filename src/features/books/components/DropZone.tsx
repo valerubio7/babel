@@ -31,8 +31,8 @@ export function DropZone({
       onDragEnter={() => setOver(true)}
       onDragLeave={() => setOver(false)}
       onDrop={() => setOver(false)}
-      className={`relative flex items-center gap-s5 rounded-control border border-dashed px-s6 py-s5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent max-[760px]:flex-col max-[760px]:px-s5 max-[760px]:text-center ${
-        over ? "border-solid border-accent bg-band" : invalid ? "border-ink bg-surface" : "border-muted bg-surface"
+      className={`relative flex items-center gap-s5 rounded-control border border-dashed px-s6 py-s5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent-on-ink max-[760px]:flex-col max-[760px]:px-s5 max-[760px]:text-center ${
+        over ? "border-solid border-accent-on-ink bg-band" : invalid ? "border-ink bg-surface" : "border-muted bg-surface"
       }`}
     >
       <input

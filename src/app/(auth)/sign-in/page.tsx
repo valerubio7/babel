@@ -8,7 +8,7 @@ export default function SignInPage() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Brand plate: a header band on mobile, a full column from lg. Decorative except the quote. */}
-      <aside className="relative flex h-55 flex-col items-center justify-center gap-s3 bg-accent px-s5 text-center text-paper before:pointer-events-none before:absolute before:inset-s4 before:border before:border-on-accent/50 lg:h-auto lg:gap-0 lg:px-s8 lg:py-s8 lg:before:inset-7 lg:after:pointer-events-none lg:after:absolute lg:after:inset-9 lg:after:border lg:after:border-on-accent/25">
+      <aside className="relative flex h-55 flex-col items-center justify-center gap-s3 bg-accent px-s5 text-center text-on-accent before:pointer-events-none before:absolute before:inset-s4 before:border before:border-on-accent/50 lg:h-auto lg:gap-0 lg:px-s8 lg:py-s8 lg:before:inset-7 lg:after:pointer-events-none lg:after:absolute lg:after:inset-9 lg:after:border lg:after:border-on-accent/25">
         <Seal size={72} className="size-18 lg:mb-s7 lg:size-33" />
         <div aria-hidden="true" className="lg:hidden">
           <Wordmark width={196} tone="oxblood" />
@@ -35,7 +35,7 @@ export default function SignInPage() {
           <p className="-mt-s3 text-muted lg:-mt-s4">Open your private register of books.</p>
           <AuthForm action={signIn} submitLabel="Sign in" labelledBy="form-title" />
           <p className="text-center text-muted">
-            <span aria-hidden="true" className="mb-s2 flex items-center justify-center gap-s3 text-accent before:h-px before:w-s8 before:bg-muted after:h-px after:w-s8 after:bg-muted">
+            <span aria-hidden="true" className="mb-s2 flex items-center justify-center gap-s3 text-accent-on-ink before:h-px before:w-s8 before:bg-muted after:h-px after:w-s8 after:bg-muted">
               ◆
             </span>
             New here? <Link href="/sign-up" className="auth-link">Create an account</Link>

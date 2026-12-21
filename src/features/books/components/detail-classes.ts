@@ -7,7 +7,7 @@ const PILL =
 /** A pill that is a button (status form): `aria-pressed` is the selected one. */
 export const PILL_BUTTON = `${PILL} bg-transparent aria-pressed:bg-ink aria-pressed:text-paper focus-visible:outline-offset-1`;
 /** A pill that wraps a radio input (edit form). */
-export const PILL_RADIO = `${PILL} has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent`;
+export const PILL_RADIO = `${PILL} has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent-on-ink`;
 
 /** The two columns of the detail: cover plate | bookplate. */
 export const SPREAD = "grid grid-cols-[5fr_7fr] items-start max-[760px]:grid-cols-1";

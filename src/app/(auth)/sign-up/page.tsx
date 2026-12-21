@@ -16,7 +16,7 @@ export default function SignUpPage() {
         <rect width="100%" height="100%" fill="url(#honeycomb)" />
       </svg>
       <div className="relative flex w-full max-w-140 flex-col items-center gap-s4 border border-ink bg-surface px-s5 pt-s7 pb-s6 text-center shadow-[inset_0_0_0_8px_var(--color-surface),inset_0_0_0_9px_var(--color-ink)] sm:px-s8">
-        <Seal size={64} className="text-accent" />
+        <Seal size={64} className="text-accent-on-ink" />
         <p className="auth-kicker w-full justify-center">Ex libris</p>
         <h1 id="form-title" className="font-serif text-title-sm sm:text-[44px]/[1.05]">
           Create account

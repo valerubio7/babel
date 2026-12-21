@@ -28,7 +28,7 @@ export function EditionCard({ candidate, href }: { candidate: EditionCandidate; 
         <span className="block font-serif text-caption-title group-hover:underline group-hover:underline-offset-4">{candidate.title}</span>
         {candidate.authors.length > 0 && <span className="mt-0.5 block font-sans text-caption text-muted">{candidate.authors.join(", ")}</span>}
       </span>
-      <span aria-hidden="true" className="inline-flex min-h-11 items-center rounded-control border border-ink px-s4 font-sans text-meta font-semibold uppercase tracking-[0.14em] group-hover:border-accent group-hover:text-accent max-[480px]:hidden">
+      <span aria-hidden="true" className="inline-flex min-h-11 items-center rounded-control border border-ink px-s4 font-sans text-meta font-semibold uppercase tracking-[0.14em] group-hover:border-accent-on-ink group-hover:text-accent-on-ink max-[480px]:hidden">
         Choose
       </span>
     </Link>

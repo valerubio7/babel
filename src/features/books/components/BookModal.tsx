@@ -66,7 +66,7 @@ export function BookModal({ titleId, locked, children }: { titleId: string; lock
   return (
     <div
       onClick={(event) => event.target === event.currentTarget && leave()}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-ink/60 p-s6 max-[760px]:p-0"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-s6 max-[760px]:p-0"
     >
       <div
         ref={dialog}
@@ -82,7 +82,7 @@ export function BookModal({ titleId, locked, children }: { titleId: string; lock
             type="button"
             aria-label="Close"
             onClick={leave}
-            className="inline-flex size-11 cursor-pointer items-center justify-center rounded-control border border-ink bg-transparent p-0 text-ink hover:border-accent hover:text-accent"
+            className="inline-flex size-11 cursor-pointer items-center justify-center rounded-control border border-ink bg-transparent p-0 text-ink hover:border-accent-on-ink hover:text-accent-on-ink"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
               <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />

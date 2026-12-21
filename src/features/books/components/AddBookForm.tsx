@@ -20,11 +20,11 @@ export const FORMATS = [
 ] as const;
 
 export const GHOST = "btn-ghost px-s4";
-export const REMOVE = "min-h-11 cursor-pointer px-s2 font-sans text-meta text-muted underline underline-offset-4 hover:text-accent";
+export const REMOVE = "min-h-11 cursor-pointer px-s2 font-sans text-meta text-muted underline underline-offset-4 hover:text-accent-on-ink";
 export const SEG = "inline-flex flex-wrap gap-s1 rounded-control bg-band p-s1 max-[760px]:flex";
 export const CHIP =
   "inline-flex min-h-11 cursor-pointer items-center gap-s2 rounded-control px-s4 font-sans text-meta text-muted hover:text-ink " +
-  "has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent max-[760px]:flex-1 max-[760px]:justify-center";
+  "has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent-on-ink max-[760px]:flex-1 max-[760px]:justify-center";
 
 export function FieldError({ id, messages }: { id: string; messages?: string[] }) {
   return messages?.length ? (
@@ -237,7 +237,7 @@ export function AddBookForm({
       <div className="mt-s6 flex items-center justify-between gap-s4 border-t border-line pt-s5 max-[760px]:flex-col-reverse max-[760px]:items-stretch">
         {candidate ? (
           <div className="min-w-0">
-            <label className="btn-ghost max-[760px]:w-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent">
+            <label className="btn-ghost max-[760px]:w-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent-on-ink">
               Use my own image instead
               <input
                 id="cover"

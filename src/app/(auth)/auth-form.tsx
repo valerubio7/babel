@@ -28,7 +28,7 @@ export function AuthForm({
         <p
           id="form-error"
           role="alert"
-          className="flex items-start gap-s3 rounded-control border border-ink border-l-4 border-l-accent bg-accent/8 px-s4 py-s3 font-sans text-[15px]/[1.4] font-semibold text-ink"
+          className="flex items-start gap-s3 rounded-control border border-ink border-l-4 border-l-accent-on-ink bg-accent-on-ink/10 px-s4 py-s3 font-sans text-[15px]/[1.4] font-semibold text-ink"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false" className="mt-0.5 flex-none">
             <path d="M9 1.5 17 16H1z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
