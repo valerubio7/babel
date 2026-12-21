@@ -36,7 +36,7 @@ export function DeleteConfirm({ book, cancelHref, modal }: { book: Book; cancelH
         aria-label="Delete book"
         aria-labelledby="delete-title"
         aria-describedby="delete-text"
-        className="grid w-[560px] max-w-full grid-cols-[88px_1fr] gap-s5 rounded-control border border-l-4 border-ink border-l-accent bg-surface p-s6 max-[760px]:grid-cols-[72px_1fr] max-[760px]:p-s5"
+        className="grid w-[560px] max-w-full grid-cols-[88px_1fr] gap-s5 rounded-control border border-l-4 border-ink border-l-accent-on-ink bg-surface p-s6 max-[760px]:grid-cols-[72px_1fr] max-[760px]:p-s5"
       >
         <input type="hidden" name="bookId" value={book.id} />
         <span className={COVER}>

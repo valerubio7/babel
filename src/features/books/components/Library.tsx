@@ -10,7 +10,8 @@ import { SearchField } from "./SearchField";
 import { useFilters } from "./use-filters";
 
 const FIRST_ROW = 6; // eager images for roughly the first row at desktop widths
-const PHONE = "(max-width: 760px)";
+// Tailwind's max-[760px] compiles to width < 760px; match it exactly.
+const PHONE = "(max-width: 759.98px)";
 const watchPhone = (cb: () => void) => {
   const mq = matchMedia(PHONE);
   mq.addEventListener("change", cb);
@@ -29,7 +30,9 @@ export function Library({ books, signOut }: { books: LibraryBook[]; signOut: Rea
   const counts = countBooks(books, filters);
   const clear = () => {
     update({ status: "all", format: "all", q: "" });
-    document.getElementById("status-all")?.focus();
+    // On a folded phone sidebar "All books" is display:none (no offsetParent): focus the search instead.
+    const all = document.getElementById("status-all");
+    (all?.offsetParent ? all : document.getElementById("q"))?.focus();
   };
 
   return (
