@@ -17,7 +17,7 @@ export function EditionCard({ candidate, href }: { candidate: EditionCandidate; 
       prefetch={false}
       scroll={false}
       aria-label={editionLabel(candidate)}
-      className="group grid grid-cols-[72px_1fr_auto] items-center gap-s5 border-t border-line py-s4 focus-visible:outline-offset-[-2px] max-[480px]:grid-cols-[56px_1fr] max-[480px]:gap-s4"
+      className="group color-fade grid grid-cols-[72px_1fr_auto] items-center gap-s5 border-t border-line py-s4 focus-visible:outline-offset-[-2px] max-[480px]:grid-cols-[56px_1fr] max-[480px]:gap-s4"
     >
       <span className={PREVIEW}>
         {/* Plain img: a remote preview used only by the picker. Decorative: the row carries the name. */}
@@ -28,7 +28,7 @@ export function EditionCard({ candidate, href }: { candidate: EditionCandidate; 
         <span className="block font-serif text-caption-title group-hover:underline group-hover:underline-offset-4">{candidate.title}</span>
         {candidate.authors.length > 0 && <span className="mt-0.5 block font-sans text-caption text-muted">{candidate.authors.join(", ")}</span>}
       </span>
-      <span aria-hidden="true" className="inline-flex min-h-11 items-center rounded-control border border-ink px-s4 font-sans text-meta font-semibold uppercase tracking-[0.14em] group-hover:border-accent-on-ink group-hover:text-accent-on-ink max-[480px]:hidden">
+      <span aria-hidden="true" className="inline-flex min-h-11 items-center rounded-control border border-ink px-s4 font-sans text-meta font-semibold uppercase tracking-[0.14em] color-fade group-hover:border-accent-on-ink group-hover:text-accent-on-ink max-[480px]:hidden">
         Choose
       </span>
     </Link>

@@ -80,14 +80,20 @@ Numbers in counts use `font-variant-numeric: tabular-nums`. The former `--text-w
 
 | Token | Value | Usage | Source |
 | --- | --- | --- | --- |
-| `--duration-hover` | `0.25s` | Cover lift (transform, box-shadow) and primary button background | `src/app/globals.css` |
+| `--duration-hover` | `0.25s` | Cover lift (transform, box-shadow) | `src/app/globals.css` |
 | `--duration-layout` | `0.5s` | Masonry card repositioning (transform) after the first render | `src/app/globals.css` |
-| `--ease-hover` | `ease` | Cover lift and primary button | `src/app/globals.css` |
+| `--duration-fast` | `0.15s` | Color feedback (color, background-color, border-color, opacity) on hover, press and focus; the `color-fade` utility, buttons, links, pills, chips, nav entries | `src/app/globals.css` |
+| `--duration-enter` | `0.28s` | Things appearing (`animate-fade-in`, `animate-rise-in`) and the sidebar fold | `src/app/globals.css` |
+| `--ease-hover` | `ease` | Cover lift and color feedback | `src/app/globals.css` |
+| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Enter animations and the sidebar fold | `src/app/globals.css` |
 | `--ease-layout` | `cubic-bezier(0.2, 0.75, 0.2, 1)` | Masonry repositioning | `src/app/globals.css` |
 
 - Cover hover: `translateY(-4px)` plus `--shadow-cover-hover`, using `--duration-hover` / `--ease-hover`.
 - Masonry cards animate `transform` with `--duration-layout` / `--ease-layout`, enabled only after first paint.
-- `prefers-reduced-motion: reduce`: all card, cover and button transitions are disabled (`transition: none`).
+- Enter: `--animate-fade-in` (opacity 0→1) and `--animate-rise-in` (opacity 0→1, translateY(8px)→0, scale(.985)→1), `both` fill. Used by the book window (scrim fades, window rises), the delete confirmation (overlay fades, card rises), the phone nav when the folded sidebar opens (rises) and masonry cards that appear after a filter/search change (fade; never on first render, so content is visible without JS).
+- Sidebar fold: the column transitions `grid-template-columns` with `--duration-enter` / `--ease-out`; in the rail the labels, counts, BABEL and group captions fade with opacity (they stay in the accessibility tree) and the aside's overflow clips them.
+- Only transform, opacity, color properties and the sidebar fold's `grid-template-columns` animate.
+- `prefers-reduced-motion: reduce`: one global rule turns every transition and animation off (`transition: none`, `animation: none`), so everything snaps to its end state.
 
 ## Component rules
 
@@ -111,11 +117,10 @@ Source: `design/brand/01-ex-libris.html` (sections 1, 3, 5) over `design/library
 
 ### Library
 
-- **Library shell** (`/library`, `design/library/08-dark-panel.html`; code `Library.tsx`, `LibrarySidebar.tsx`): full page, two columns (260px sidebar | main), the main column scrolls with the page. Sidebar: `surface`, 1px `line` right border, sticky full height. Its top is the logo button (small Seal + "BABEL" serif 22px, tracking .32em): the only fold toggle (`aria-expanded`, `aria-controls="side-nav"`, title "Hide sidebar"/"Show sidebar"). Folded on desktop = 72px icon rail (labels `sr-only`, counts hidden, group captions become rules, Now reading shows its mini cover); on ≤760px the sidebar stacks above the content and folded shows only the logo row. Default (no click yet) comes from CSS: open on desktop, folded on phones. The grid-columns transition is off under reduced motion. The other app screens keep the `AppHeader` (lockup linking to `/library`, Sign out).
+- **Library shell** (`/library`, `design/library/08-dark-panel.html`; code `Library.tsx`, `LibrarySidebar.tsx`): full page, two columns (260px sidebar | main), the main column scrolls with the page. Sidebar: `surface`, 1px `line` right border, sticky full height. Its top is the logo button (small Seal + "BABEL" serif 22px, tracking .32em): the only fold toggle (`aria-expanded`, `aria-controls="side-nav"`, title "Hide sidebar"/"Show sidebar"). Folded on desktop = 72px icon rail (labels, counts and BABEL fade out and stay in the accessibility tree; group captions become rules); on ≤760px the sidebar stacks above the content and folded shows only the logo row. Default (no click yet) comes from CSS: open on desktop, folded on phones. The grid-columns transition is off under reduced motion. The other app screens keep the `AppHeader` (lockup linking to `/library`, Sign out).
 - **Search field**: in the library top bar (with `btn-primary` "Add book" and the quiet Sign out), 1px `bottom` `line` rule under the bar; max width 420px, magnifier icon at the left, sans 14px text, `band` at 60% background, 1px `line` border, rounded 8px, min-height 44px, visually hidden label "Search titles and authors".
 - **Sidebar nav** (`FilterGroup.tsx`: `NavButton`, `FilterGroup`): "All books" (pressed when no status or format filter; resets both), then the sans `label` captions "Status" (Reading, Pending, Finished with status icons) and "Format" (Physical, Digital), each caption over a 1px `line` rule. Each item is a button with `aria-pressed`: min-height 44px, `radius-control`, sans 14px `muted`, icon 15px, count right-aligned (12px, tabular, 80% opacity); hover and pressed are `band` background with `ink` text. Clicking a pressed status or format returns that filter to all; `?status=` and `?format=` stay independent. On phones the items are pills in a horizontal scroll row. The main head is the view title (h1 serif 34px: "All books", the label, or "Reading · Digital"), the count (`summary()`) and "Sorted by date added".
 - **Status icons**: 16×16 viewBox, `currentColor`, shown at 14px in chips and 12px in captions. Pending: empty circle (`cx 8 cy 8 r 6.25`, stroke 1.5, no fill). Reading: same circle plus a filled right half `M8 1.75a6.25 6.25 0 0 1 0 12.5z`. Finished: circle filled with `currentColor`.
-- **Now reading card**: at the sidebar foot, above a 1px `line` rule; the newest book with status reading among all books (ignores filters and search): 34px mini cover, sans `tag` kicker "Now reading" in `accent-on-ink`, serif 15px title, sans 12px `muted` author line; links to the book window. Hidden when nothing is being read. (The former Reading band is gone: reading books sit in the masonry.)
 - **Cover card + caption**: masonry grid, shortest column first, gap 34px (17px under 600px wide), min column 190px, 2+ columns; each cover keeps its real aspect ratio. Cover: `radius-cover`, spine gradient (`rgba(0,0,0,.22)` to transparent at 3.5%, `rgba(255,255,255,.07)` at 4.5%, transparent at 7.5%), `shadow-cover-edge`; hover lifts 4px with `shadow-cover-hover`. Caption (padding-top `s3`): title serif 17px, clamped to 2 lines; below it a row with status icon (12px), author (sans 13px `muted`, ellipsis) and, only when digital, the Digital tag. The grid lists every shown book, reading ones included.
 - **Digital tag**: pill, 1px `line` border, sans 11px `muted`, padding 3px 6px, text "Digital". Shown only for digital books.
 - **Empty state**: centered, padding `s8` vertical, serif 22px message ("Your library is empty" with a primary "Add book", or "No books match these filters." with a ghost "Clear filters").

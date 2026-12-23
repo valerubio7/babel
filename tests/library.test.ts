@@ -79,23 +79,8 @@ test("/library: sidebar, top bar, all books in newest-first DOM order, no Readin
   expect(html.match(/aria-label="[^"]*\. Added [A-Z][a-z]{2} \d+, \d{4}\."/g)).toHaveLength(32);
 });
 
-const nowCard = (html: string) => html.split("<a ").find((a) => a.includes("Now reading"))?.split("</a>")[0];
-
-test("Now reading card: the newest reading book from all books, linking to its window", async () => {
-  const all = (await page("/library")).html;
-  const tag = all.match(/<a [^>]*aria-label="Nuestra parte de noche,[^>]*>/)?.[0] ?? "";
-  const id = tag.match(/href="\/library\/([^"]+)"/)?.[1];
-  expect(id).toBeTruthy();
-  const card = nowCard(all)!;
-  expect(card).toContain(`href="/library/${id}"`);
-  expect(card).toContain("Nuestra parte de noche");
-  expect(card).toContain("Mariana Enriquez");
-  expect(card).toContain("<img");
-  // It ignores the filters and the search.
-  expect(nowCard((await page("/library?status=finished")).html)).toContain(`href="/library/${id}"`);
-  expect(nowCard((await page("/library?q=zzzzzz")).html)).toContain(`href="/library/${id}"`);
-  // No books, no card.
-  expect(nowCard((await page("/library", empty.cookie)).html)).toBeUndefined();
+test("no Now reading card in the sidebar", async () => {
+  expect((await page("/library")).html).not.toContain("Now reading");
 });
 
 test("?status= and ?format= are independent nav toggles with their own title", async () => {
@@ -167,7 +152,7 @@ test("empty account → empty state with Add book, no filters", async () => {
 test("cover images: own path, intrinsic size, lazy outside the first row, and the file loads 200", async () => {
   const { html } = await page("/library");
   const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
-  expect(imgs).toHaveLength(33); // 32 grid covers + the Now reading mini cover
+  expect(imgs).toHaveLength(32); // the grid covers only
   for (const img of imgs) {
     expect(img).toContain(`src="/covers/${ada.id}/`);
     expect(img).toMatch(/width="600"/);
@@ -175,7 +160,7 @@ test("cover images: own path, intrinsic size, lazy outside the first row, and th
     expect(img).toContain('alt=""');
     expect(img).toContain('decoding="async"');
   }
-  expect(imgs.filter((i) => i.includes('loading="lazy"')).length).toBe(32 - 6 + 1); // all but the first row; the mini cover is lazy too
+  expect(imgs.filter((i) => i.includes('loading="lazy"')).length).toBe(32 - 6); // all but the first row
   const src = imgs[0].match(/src="([^"]+)"/)![1];
   const cover = await fetch(BASE + src, { headers: { cookie: ada.cookie } });
   expect(cover.status).toBe(200);

@@ -29,14 +29,14 @@ export function DeleteConfirm({ book, cancelHref, modal }: { book: Book; cancelH
     return () => document.removeEventListener("keydown", onKey, true);
   }, [router, cancelHref]);
   return (
-    <div className={`absolute inset-0 z-10 flex justify-center bg-surface/85 p-s5 ${modal ? "items-center" : "items-start pt-[18vh]"}`}>
+    <div className={`animate-fade-in absolute inset-0 z-10 flex justify-center bg-surface/85 p-s5 ${modal ? "items-center" : "items-start pt-[18vh]"}`}>
       <form
         action={formAction}
         role="alertdialog"
         aria-label="Delete book"
         aria-labelledby="delete-title"
         aria-describedby="delete-text"
-        className="grid w-[560px] max-w-full grid-cols-[88px_1fr] gap-s5 rounded-control border border-l-4 border-ink border-l-accent-on-ink bg-surface p-s6 max-[760px]:grid-cols-[72px_1fr] max-[760px]:p-s5"
+        className="animate-rise-in grid w-[560px] max-w-full grid-cols-[88px_1fr] gap-s5 rounded-control border border-l-4 border-ink border-l-accent-on-ink bg-surface p-s6 max-[760px]:grid-cols-[72px_1fr] max-[760px]:p-s5"
       >
         <input type="hidden" name="bookId" value={book.id} />
         <span className={COVER}>

@@ -31,7 +31,7 @@ export function SearchField() {
           setText(e.target.value);
           update({ q: e.target.value }, "replace");
         }}
-        className="min-h-11 w-full rounded-lg border border-line bg-band/60 py-s2 pr-s3 pl-10 font-sans text-meta text-ink placeholder:text-muted focus-visible:outline-offset-0"
+        className="min-h-11 w-full rounded-lg border border-line bg-band/60 py-s2 pr-s3 pl-10 font-sans text-meta text-ink color-fade placeholder:text-muted focus-visible:outline-offset-0"
       />
     </div>
   );

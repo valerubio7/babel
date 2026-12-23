@@ -20,10 +20,10 @@ export const FORMATS = [
 ] as const;
 
 export const GHOST = "btn-ghost px-s4";
-export const REMOVE = "min-h-11 cursor-pointer px-s2 font-sans text-meta text-muted underline underline-offset-4 hover:text-accent-on-ink";
+export const REMOVE = "min-h-11 cursor-pointer px-s2 font-sans text-meta text-muted color-fade underline underline-offset-4 hover:text-accent-on-ink";
 export const SEG = "inline-flex flex-wrap gap-s1 rounded-control bg-band p-s1 max-[760px]:flex";
 export const CHIP =
-  "inline-flex min-h-11 cursor-pointer items-center gap-s2 rounded-control px-s4 font-sans text-meta text-muted hover:text-ink " +
+  "inline-flex min-h-11 cursor-pointer items-center gap-s2 rounded-control px-s4 font-sans text-meta text-muted color-fade hover:text-ink " +
   "has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent-on-ink max-[760px]:flex-1 max-[760px]:justify-center";
 
 export function FieldError({ id, messages }: { id: string; messages?: string[] }) {
@@ -126,7 +126,7 @@ export function AddBookForm({
       ) : (
         <div>
           {backHref && (
-            <Link href={backHref} prefetch={false} className="inline-flex min-h-11 items-center font-sans text-meta text-muted hover:text-ink">
+            <Link href={backHref} prefetch={false} className="inline-flex min-h-11 items-center font-sans text-meta text-muted color-fade hover:text-ink">
               ← Back to search
             </Link>
           )}

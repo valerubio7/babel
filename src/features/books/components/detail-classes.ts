@@ -3,7 +3,7 @@
 /** Segmented track of the status and format pills (the artboard's pill, not the add-book chip). */
 export const PILL_TRACK = "inline-flex flex-wrap gap-s1 rounded-pill bg-band p-s1 max-[760px]:flex";
 const PILL =
-  "inline-flex min-h-11 cursor-pointer items-center gap-s2 whitespace-nowrap rounded-pill border-0 px-s4 font-sans text-meta text-muted hover:text-ink max-[760px]:flex-1 max-[760px]:justify-center max-[760px]:px-s2";
+  "inline-flex min-h-11 cursor-pointer items-center gap-s2 whitespace-nowrap rounded-pill border-0 px-s4 font-sans text-meta text-muted color-fade hover:text-ink max-[760px]:flex-1 max-[760px]:justify-center max-[760px]:px-s2";
 /** A pill that is a button (status form): `aria-pressed` is the selected one. */
 export const PILL_BUTTON = `${PILL} bg-transparent aria-pressed:bg-ink aria-pressed:text-paper focus-visible:outline-offset-1`;
 /** A pill that wraps a radio input (edit form). */

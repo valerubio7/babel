@@ -39,7 +39,7 @@ export function Library({ books, signOut }: { books: LibraryBook[]; signOut: Rea
     <div
       data-rail={open === false ? "" : undefined}
       data-stack={open === true ? undefined : ""}
-      className="group/shell grid min-h-screen grid-cols-[260px_minmax(0,1fr)] transition-[grid-template-columns] duration-(--duration-hover) ease-hover motion-reduce:transition-none data-[rail]:min-[761px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-1"
+      className="group/shell grid min-h-screen grid-cols-[260px_minmax(0,1fr)] transition-[grid-template-columns] duration-(--duration-enter) ease-out motion-reduce:transition-none data-[rail]:min-[761px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-1"
     >
       <LibrarySidebar books={books} filters={filters} counts={counts} expanded={expanded} onToggle={() => setOpen(!expanded)} onChange={update} />
 
