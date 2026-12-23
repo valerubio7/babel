@@ -53,7 +53,13 @@ async function callAuth(path: string, body: Record<string, string>): Promise<str
     }
     return null;
   }
-  if (res.status === 429) return THROTTLED;
+  if (res.status === 429) {
+    // A burst of these on the shared counter means the proxy is not setting the header: every user is being throttled together.
+    console.warn(
+      `Sign-in or sign-up throttled (429) on ${clientIp ? "one client IP" : `the shared counter: no ${CLIENT_IP_HEADER} header`}.`,
+    );
+    return THROTTLED;
+  }
   const { code } = (await res.json().catch(() => ({}))) as { code?: string };
   return MESSAGES[code ?? ""] ?? "Something went wrong. Try again.";
 }

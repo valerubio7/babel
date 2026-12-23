@@ -190,7 +190,7 @@ El rate limit de Better Auth (3 intentos por 10 s en sign-in/sign-up, solo activ
 La app asume **exactamente un proxy inverso** (Traefik de Dokploy) delante, y que ese proxy pone `x-real-ip` y no confía en headers `X-Forwarded-*`/`X-Real-Ip` que traiga el cliente (comportamiento por defecto de Traefik, sin `forwardedHeaders.trustedIPs`). Después de cada cambio de proxy o de deploy inicial:
 
 1. Mandar `curl -H 'X-Real-Ip: 1.2.3.4' https://<dominio>/api/auth/get-session` y comprobar en la tabla `rate_limit` (o repitiendo 4 intentos de login) que la clave usa la IP real y no `1.2.3.4`.
-2. Si aparece una clave `no-trusted-ip|<ruta>` en `rate_limit`, o el log muestra `No x-real-ip header on a sign-in/sign-up request` (formularios) o `Rate limiting could not determine a client IP` (Better Auth), la app está recibiendo tráfico sin pasar por el proxy: corregir antes de abrir al público.
+2. Si aparece una clave `no-trusted-ip|<ruta>` en `rate_limit`, o el log muestra `No x-real-ip header on a sign-in/sign-up request` (formularios) o `Sign-in or sign-up throttled (429) on the shared counter` (formularios, en cada intento frenado) o `Rate limiting could not determine a client IP` (Better Auth), la app está recibiendo tráfico sin pasar por el proxy: corregir antes de abrir al público.
 
 No se pudo verificar el comportamiento de Traefik desde este entorno; el chequeo es la forma de confirmarlo en el servidor.
 

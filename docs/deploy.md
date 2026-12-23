@@ -135,7 +135,7 @@ Con el dominio real en `D=babel.example.com`:
    ```bash
    curl -s -H 'X-Real-Ip: 1.2.3.4' https://$D/api/auth/get-session
    ```
-   En la base (`psql` desde la terminal del servicio Postgres: `select key from rate_limit;`) tiene que aparecer tu IP real y **no** `1.2.3.4|/get-session`. Si aparece una clave `no-trusted-ip|<ruta>`, o el log de la app muestra `No x-real-ip header on a sign-in/sign-up request` (formularios) o `Rate limiting could not determine a client IP` (Better Auth), hay tráfico llegando sin `x-real-ip`, o sea sin pasar por Traefik: corregilo antes de abrir al público.
+   En la base (`psql` desde la terminal del servicio Postgres: `select key from rate_limit;`) tiene que aparecer tu IP real y **no** `1.2.3.4|/get-session`. Si aparece una clave `no-trusted-ip|<ruta>`, o el log de la app muestra `No x-real-ip header on a sign-in/sign-up request` (formularios) o `Sign-in or sign-up throttled (429) on the shared counter` (formularios, en cada intento frenado) o `Rate limiting could not determine a client IP` (Better Auth), hay tráfico llegando sin `x-real-ip`, o sea sin pasar por Traefik: corregilo antes de abrir al público.
 5. **Límite de cuerpo:**
    ```bash
    head -c 1048576 /dev/zero > /tmp/1mb.bin

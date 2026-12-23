@@ -29,9 +29,20 @@ Dokploy con `Dockerfile` y Postgres propio: ver [docs/deploy.md](docs/deploy.md)
 - `bun run dev` — servidor de desarrollo
 - `bun run build` — build de producción
 - `bun run start` — ejecuta el build de producción
-- `bun test` — tests contra la base `babel_test` (necesita `bun run build` antes; ver `tests/helpers.ts`)
+- `bun test` — tests contra la base `babel_test` (necesita `bun run build` antes y la base creada: ver «Tests» abajo)
 - `bun run lint` — ESLint
 - `bun run db:generate` — genera una migración SQL desde `src/db/schema.ts`
 - `bun run db:migrate` — aplica las migraciones sobre `DATABASE_URL`
 - `bun run db:migrate:prod` — migraciones para producción (`scripts/migrate.ts`: valida las variables de auth y migra con `DATABASE_URL`, sin drizzle-kit; lo corre la imagen al arrancar. Local: Bun carga solo el archivo de entorno que haya en la carpeta)
 - `bun run db:seed <email>` — reemplaza los libros de una cuenta ya existente por los 32 libros de ejemplo, con portadas generadas en `COVERS_DIR` (se niega con `NODE_ENV=production` salvo `--force`)
+
+## Tests
+
+La base `babel_test` se crea una sola vez, con el Postgres de `compose.yaml` levantado:
+
+```bash
+docker compose exec db createdb -U postgres babel_test
+DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5434/babel_test bun run db:migrate
+```
+
+Volvé a correr esa migración cuando cambie `drizzle/`. Después: `bun run build && bun test`.
