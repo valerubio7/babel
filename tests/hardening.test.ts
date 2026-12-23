@@ -369,12 +369,13 @@ const signInForm = async (ip?: string) => {
 };
 
 test("throttled sign-ins are logged, naming the shared counter when the proxy's client IP header is missing", async () => {
+  const before = (await errLines("Sign-in or sign-up throttled")).length; // the log file is shared by the whole file
   for (const ip of [undefined, "198.51.100.7"]) {
     for (let i = 0; i < 3; i++) expect(await signInForm(ip)).toContain("Invalid email or password.");
     expect(await signInForm(ip)).toContain("Too many attempts. Try again in a moment.");
   }
   await Bun.sleep(200); // let the server flush stderr
-  const throttled = await errLines("Sign-in or sign-up throttled");
+  const throttled = (await errLines("Sign-in or sign-up throttled")).slice(before);
   expect(throttled).toHaveLength(2);
   expect(throttled[0]).toContain("shared counter: no x-real-ip header");
   expect(throttled[1]).toContain("one client IP");
