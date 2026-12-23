@@ -1,0 +1,10 @@
+{
+  "title": "Babel — Add a book",
+  "brief": "Redesign of the Add a book screen (/library/new) for Babel, a personal log of the books you own and read. Problems to solve: the screen feels long and confusing (search, results grid, edit form and “Other editions” stacked on one page), and lacks hierarchy and air. Each direction shows the same states as sequential frames — empty search, results for “Rayuela”, edition picked, the error “Choose a format.”, the manual/upload path — at 1440 plus a 390 mobile frame, with the current design system.",
+  "feature": "odd/tasks/brand-and-screens.md",
+  "artboards": [
+    { "file": "01-stepper.html", "title": "Steps", "tradeoff": "One decision per screen with a visible Find → Choose → Details progress and a large cover at the end; costs three screens for a quick add, and “Other editions” needs a trip back to step 2.", "width": 1440, "height": 7020 },
+    { "file": "02-side-panel.html", "title": "Search + panel", "tradeoff": "Results stay visible and picking opens a details panel (bottom sheet on mobile), so changing your mind is one click; costs a 480px panel that narrows the results to four columns and an empty-looking panel before you pick.", "width": 1440, "height": 7340 },
+    { "file": "03-single-card.html", "title": "Focused card", "tradeoff": "A single centered card morphs from search to results to the chosen edition, with the manual upload as a clear secondary path with a drop zone; costs smaller covers in a result list and a form that sits lower after many results.", "width": 1440, "height": 6513 }
+  ]
+}

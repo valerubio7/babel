@@ -1,0 +1,96 @@
+"use client";
+
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+
+/** id of the library behind the window (see the library layout). */
+export const BACKGROUND_ID = "library-root";
+
+/** Position of the current history entry (Navigation API), or undefined where the browser lacks it. */
+const entryIndex = () => (window as { navigation?: { currentEntry: { index: number } | null } }).navigation?.currentEntry?.index;
+
+/**
+ * The floating book window over the still-mounted library. A dialog named by the book title; focus starts on Close and goes back to the card that opened it;
+ * the library behind is inert; Esc, Close and a click outside leave. `locked` (a layer such as the delete confirmation is open) makes the header inert too.
+ */
+export function BookModal({ titleId, locked, children }: { titleId: string; locked: boolean; children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const dialog = useRef<HTMLDivElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const opener = useRef<Element | null>(null);
+  const opened = useRef<number>(undefined); // Navigation API index of the window's first entry
+
+  // Leaving goes back to the library entry the window was opened from, past every entry it pushed since (edit, search, a saved edit's redirect).
+  // The Navigation API knows the position; without it, one step back, or /library when there is no history to go back to.
+  const leave = () => {
+    const index = entryIndex();
+    if (index !== undefined && opened.current !== undefined) window.history.go(opened.current - 1 - index);
+    else if (window.history.length > 1) router.back();
+    else router.push("/library");
+  };
+
+  // The window's interception also catches soft navigations made from the full page (Edit, Cancel, a saved edit's redirect), which keep that page
+  // as it was and open this window over it. There is no library to float over: load the URL as a document, which renders the page itself.
+  useLayoutEffect(() => {
+    if (document.querySelector("[data-book-page]")) window.location.reload();
+  }, []);
+
+  useEffect(() => {
+    opener.current = document.activeElement;
+    const href = opener.current?.getAttribute("href"); // a saved edit re-renders the grid: the card may be a new element by the time the window closes
+    opened.current = entryIndex();
+    const background = document.getElementById(BACKGROUND_ID);
+    background?.setAttribute("inert", "");
+    return () => {
+      background?.removeAttribute("inert");
+      const card = opener.current?.isConnected ? opener.current : href && document.querySelector(`a[href="${CSS.escape(href)}"]`);
+      if (card instanceof HTMLElement) card.focus();
+    };
+  }, []);
+
+  // Focus starts on Close, and comes back to it after a navigation inside the window that left it on nothing (a link that went away).
+  useEffect(() => {
+    if (!dialog.current?.contains(document.activeElement)) close.current?.focus();
+  }, [pathname, search]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) leave();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
+  return (
+    <div
+      onClick={(event) => event.target === event.currentTarget && leave()}
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain animate-fade-in bg-black/60 p-s6 max-[760px]:p-0"
+    >
+      <div
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="animate-rise-in relative flex max-h-full w-[1040px] max-w-full flex-col overflow-hidden rounded-band border border-ink bg-paper max-[760px]:h-dvh max-[760px]:max-h-none max-[760px]:rounded-none max-[760px]:border-0"
+      >
+        <div inert={locked} className="flex flex-none items-center justify-between gap-s4 border-b border-line bg-paper py-s2 pr-s3 pl-s6 max-[760px]:pl-s5">
+          <p className="field-label m-0">Book detail</p>
+          <button
+            ref={close}
+            type="button"
+            aria-label="Close"
+            onClick={leave}
+            className="inline-flex size-11 cursor-pointer items-center justify-center rounded-control border border-ink bg-transparent p-0 text-ink color-fade hover:border-accent-on-ink hover:text-accent-on-ink"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+            </svg>
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto p-s6 max-[760px]:p-s5">{children}</div>
+      </div>
+    </div>
+  );
+}

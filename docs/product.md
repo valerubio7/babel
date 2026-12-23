@@ -1,60 +1,61 @@
-# Babel — Product
+# Babel — Producto
 
-> A library that feels like a curated collection, not a spreadsheet.
+## La idea
 
-## The idea
+Babel es un registro personal de tus libros y tus lecturas: un lugar propio donde anotar qué libros tenés, cuáles estás leyendo, cuáles terminaste y cuáles esperan su turno. Funciona como un diario de lector, pero ordenado por libro.
 
-Babel is a web app to register the books you own. Most book trackers are lists: rows, columns, star ratings, progress bars. Babel goes the other way. **The covers are the interface.** They live in a masonry grid where every card keeps the real proportion of its cover, so a pocket paperback, a tall hardcover and a square art book sit side by side the way they would on a real shelf. The page reads like an editorial spread.
+Nace de una necesidad personal y se despliega en internet para que cualquiera a quien le interese pueda registrarse y llevar su propio registro.
 
-Babel started as a personal tool, but it is deployed publicly so anyone who wants it can sign up and keep their own library.
+## Cómo se ve
 
-## Principles
+El registro se muestra con las portadas. Cada libro aparece con su tapa en una grilla masonry, donde cada tarjeta conserva la proporción real de la tapa. Es la forma de presentar el registro, no el producto en sí: lo que importa es que el registro esté completo, sea rápido de llevar y sea tuyo.
 
-1. **Covers first.** Every screen gives the cover more space than any control. Metadata stays quiet until you ask for it.
-2. **Real proportions.** A cover is never cropped or forced into a fixed ratio. If we do not know the ratio, we have not finished adding the book.
-3. **Curated, not tracked.** No streaks, goals, percentages or social feeds. The library is a collection you look at, not a dashboard you report to.
-4. **Fast to add.** Search by title or ISBN, pick the right edition, done. Upload your own photo only when search fails.
-5. **Your data is yours.** Private by default.
+## Principios
 
-## Who it is for
+1. **Registrar tiene que ser rápido.** Buscás por título o ISBN, elegís la edición y listo. Si la búsqueda no la encuentra, subís la imagen de la tapa desde tu disco.
+2. **El estado de lectura es lo que más cambia.** Pasar un libro de `pending` a `reading` o a `finished` es una acción de un clic.
+3. **Es personal.** Cada cuenta es un registro privado. No hay feeds, seguidores, metas ni rachas.
+4. **Las portadas conservan su forma.** Una tapa nunca se recorta ni se fuerza a una proporción fija.
 
-- **Primary:** one reader with a physical and digital collection who wants to *see* it, and who knows which edition sits on their shelf.
-- **Secondary:** other readers who find Babel and sign up. Every account is a separate, private library.
+## Para quién es
 
-## What a book is
+- **Principal:** una persona que quiere llevar el registro de los libros que tiene, físicos y digitales, y de lo que va leyendo.
+- **Secundario:** otras personas que encuentran Babel y se registran. Cada cuenta es un registro separado y privado.
 
-| Field | Values | Notes |
+## Qué es un libro
+
+| Campo | Valores | Notas |
 | --- | --- | --- |
-| Title | text | Required. |
-| Authors | one or more, ordered | "Good Omens" has two authors, and the order matters. |
-| Cover | image | Required. Width and height are stored so the grid knows the ratio before the image loads. |
-| Reading status | `pending` · `reading` · `finished` | Default `pending`. |
-| Format | `physical` · `digital` | Required. |
-| Registered at | date | When the book was added to Babel. Set automatically. |
+| Título | texto | Obligatorio. |
+| Autores | uno o más, ordenados | "Good Omens" tiene dos autores, y el orden importa. |
+| Portada | imagen | Obligatoria. Se guardan ancho y alto para que la grilla conozca la proporción antes de que cargue la imagen. |
+| Estado de lectura | `pending` · `reading` · `finished` | Por defecto `pending`. |
+| Formato | `physical` · `digital` | Obligatorio. |
+| Fecha de registro | fecha | Cuándo se agregó el libro a Babel. Se completa sola. |
 
-## Core flows (MVP)
+## Flujos principales (MVP)
 
-1. **Sign up / sign in.** Email + password.
-2. **See the library.** Masonry grid of covers, newest first. Filter by status and format. The grid reflows with motion when filters change.
-3. **Add a book.**
-   1. Type a title or ISBN.
-   2. Babel shows matching editions with their covers (Open Library first, Google Books as fallback).
-   3. Pick one, adjust title or authors if needed, choose status and format, save.
-   4. If no edition matches, or the cover is wrong, upload your own image.
-4. **Open a book.** See the cover large, with title, authors, status, format and registered date. Change the status in one click. Edit or delete.
+1. **Registrarse / iniciar sesión.** Email y contraseña.
+2. **Ver el registro.** Las portadas en una grilla masonry, las más recientes primero. Filtros por estado y formato.
+3. **Agregar un libro.**
+   1. Escribís un título o un ISBN.
+   2. Babel muestra las ediciones que encuentra en Open Library, con sus portadas.
+   3. Elegís una, ajustás título o autores si hace falta, elegís estado y formato, y guardás.
+   4. Si ninguna edición coincide, o la portada no es la correcta, cargás la imagen desde tu disco.
+4. **Abrir un libro.** Ves la portada en grande, con título, autores, estado, formato y fecha de registro. Cambiás el estado con un clic. Editás o borrás.
 
-## Out of scope (for now)
+## Fuera de alcance (por ahora)
 
-Ratings and reviews, reading progress (pages, percent), reading goals, social features (follows, feeds, likes), public profiles, lending, bulk import from Goodreads or StoryGraph, tags and shelves, mobile apps.
+Calificaciones y reseñas, progreso de lectura (páginas, porcentaje), metas de lectura, funciones sociales (seguir, feeds, likes), perfiles públicos, préstamos, importación masiva desde Goodreads o StoryGraph, etiquetas y estantes, apps móviles.
 
-Each one can come later as its own decision. None of them belongs in the first version.
+Cada una puede llegar más adelante como una decisión propia. Ninguna pertenece a la primera versión.
 
-## Candidates after the MVP
+## Candidatas después del MVP
 
-- **Export** your library as JSON or CSV.
-- **Sign in with Google.**
-- **Public sharing.** A read-only public link to your library fits the "collection" idea.
+- **Exportar** el registro como JSON o CSV.
+- **Compartir públicamente.** Un link de solo lectura a tu registro.
 
-## Open product questions
+## Preguntas de producto abiertas
 
-- **Duplicates.** Two copies of the same book (a physical and a digital edition) are two separate books. That is the simplest rule, and it matches "the books you own".
+- **Fechas de lectura.** Decidido: el registro guarda solo el estado actual y la fecha de registro; sin fechas de inicio y fin ni relecturas por ahora.
+- **Duplicados.** Dos ejemplares del mismo libro (una edición física y una digital) son dos libros distintos. Es la regla más simple, y coincide con "los libros que tenés".

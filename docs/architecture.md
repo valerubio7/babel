@@ -1,36 +1,37 @@
-# Babel — Architecture
+# Babel — Arquitectura
 
-Read `docs/product.md` first. This document explains how Babel is built and why.
+Leé primero `docs/product.md`. Este documento explica cómo está construido Babel y por qué.
 
 ## Stack
 
-| Concern | Choice | Why |
+| Tema | Elección | Por qué |
 | --- | --- | --- |
-| Framework | **Next.js** (App Router, TypeScript) | Full-stack in one deploy: Server Components for reads, Server Actions for writes. Largest ecosystem. |
-| Database | **Postgres** (Neon) | A public multi-user app on serverless hosting needs a real networked database. Free tier, branching for previews. |
-| ORM | **Drizzle** | Typed SQL with no runtime engine. Migrations are plain SQL files you can read. |
-| Auth | **Better Auth** | Self-hosted, stores sessions and users in our own Postgres through its Drizzle adapter. No per-user pricing. |
-| Images | **Cloudflare R2** + **sharp** | S3-compatible object storage with no egress fees. Covers are the heaviest part of the app, so egress cost matters. |
-| Styling | **Tailwind CSS** | Ships with the Next.js starter. Design tokens live in CSS variables. |
-| Hosting | **Vercel** | Zero-config for Next.js. |
+| Runtime y paquetes | **Bun** | Un solo binario para instalar dependencias, correr scripts y ejecutar la app. |
+| Framework | **Next.js** (App Router, TypeScript) | Full-stack en un solo proceso: Server Components para leer, Server Actions para escribir. |
+| Base de datos | **Postgres** | Una app multiusuario necesita una base de datos real. Corre como servicio de base de datos en Dokploy. |
+| ORM | **Drizzle** | SQL tipado sin motor en runtime. Las migraciones son archivos SQL planos que se pueden leer. |
+| Auth | **Better Auth** | Self-hosted; guarda sesiones y usuarios en nuestro propio Postgres a través de su adapter de Drizzle. |
+| Imágenes | **Disco local** + **sharp** | Las portadas se guardan en un volumen del servidor. Sin servicios externos de storage. |
+| Estilos | **Tailwind CSS** | Viene con el starter de Next.js. Los design tokens viven en variables CSS. |
+| Deploy | **Dokploy** en un servidor propio | La app corre como contenedor Docker; Postgres y el volumen de portadas viven en el mismo servidor. |
 
-## System overview
-
-```
-Browser ──► Next.js on Vercel
-              ├─ Server Components ──► Drizzle ──► Postgres (Neon)
-              ├─ Server Actions    ──► Drizzle / R2
-              ├─ /api/auth/*       ──► Better Auth ──► Postgres
-              └─ cover pipeline    ──► Open Library / Google Books (fetch)
-                                   ──► sharp (decode, resize, measure)
-                                   ──► R2 (store)
-Browser ◄── cover images served from the R2 public domain (through next/image)
-```
-
-## Data model
+## Vista general del sistema
 
 ```
-user (Better Auth tables: user, session, account, verification)
+Navegador ──► Dokploy (servidor propio) ──► contenedor Next.js (Bun)
+                                              ├─ Server Components ──► Drizzle ──► Postgres
+                                              ├─ Server Actions    ──► Drizzle / disco
+                                              ├─ /api/auth/*       ──► Better Auth ──► Postgres
+                                              ├─ /covers/*         ──► disco (volumen COVERS_DIR)
+                                              └─ pipeline de portadas ──► Open Library (fetch)
+                                                                      ──► sharp (decodificar, redimensionar, medir)
+                                                                      ──► disco (guardar)
+```
+
+## Modelo de datos
+
+```
+user (tablas de Better Auth: user, session, account, verification)
   │ 1
   │
   │ n
@@ -40,128 +41,188 @@ book ─────────────── n ┬ book_author ┬ n ─�
   title       text     │ position    │                   name       text
   status      enum     └─────────────┘                   unique(user_id, name)
   format      enum
-  cover_key   text      -- R2 object key
-  cover_width  int      -- pixels, after processing
+  cover_key   text      -- ruta relativa a COVERS_DIR
+  cover_width  int      -- píxeles, después de procesar
   cover_height int
-  created_at  timestamptz  -- "registered at"
+  created_at  timestamptz  -- "fecha de registro"
   updated_at  timestamptz
 ```
 
-- `status`: Postgres enum `pending | reading | finished`, default `pending`.
-- `format`: Postgres enum `physical | digital`.
-- `created_at` *is* the registration date. There is no separate column.
+- `status`: enum de Postgres `pending | reading | finished`, por defecto `pending`.
+- `format`: enum de Postgres `physical | digital`.
+- `created_at` *es* la fecha de registro. No hay una columna aparte.
 
-### Decision: authors as a table, not a `text[]`
+### Decisión: autores en una tabla, no en un `text[]`
 
-An `authors text[]` column on `book` would be the smallest model, and it was considered. We chose a join table with `position` because:
+Una columna `authors text[]` en `book` sería el modelo más chico, y se evaluó. Elegimos una tabla intermedia con `position` porque:
 
-- the order of authors matters and stays explicit;
-- "all books by Borges" is a natural view for a collection, and it becomes a plain indexed join;
-- fixing a misspelled author name updates every book at once.
+- el orden de los autores importa y queda explícito;
+- "todos los libros de Borges" es una vista natural para un registro, y se resuelve con un join indexado común;
+- corregir un nombre de autor mal escrito actualiza todos sus libros de una vez.
 
-Authors belong to a user (`author.user_id`) and are never shared across libraries. One user's typo never leaks into another user's data, and there is nothing to moderate.
+Los autores pertenecen a un usuario (`author.user_id`) y nunca se comparten entre registros. El error de tipeo de una persona nunca aparece en los datos de otra.
 
-### Decision: cover dimensions live in the database
+### Decisión: las dimensiones de la portada viven en la base de datos
 
-The masonry grid has to place every card **before** its image loads. Otherwise the layout jumps as images arrive. Storing `cover_width` and `cover_height` lets the server send the exact aspect ratio with the first HTML. This is the core technical detail of the product.
+La grilla masonry tiene que ubicar cada tarjeta **antes** de que cargue su imagen. Si no, el layout salta a medida que llegan las imágenes. Guardar `cover_width` y `cover_height` permite que el servidor mande la proporción exacta en el primer HTML.
 
-## Covers pipeline
+## Pipeline de portadas
 
-Every cover, searched or uploaded, goes through the same server-side pipeline and ends up in our own storage.
+Toda portada, buscada o cargada, pasa por el mismo pipeline en el servidor y termina en el disco del servidor.
 
-1. **Get bytes.**
-   - *Search:* the server builds the image URL from an Open Library cover ID or a Google Books volume ID returned by our own search call. **The client never sends a URL.** It sends an ID, and the server fetches only from an allow-list of hosts. That prevents SSRF.
-   - *Upload:* the client sends a file. Limit: 5 MB, set through `serverActions.bodySizeLimit`, because the 1 MB default is too small for a phone photo.
-2. **Decode with sharp.** If sharp cannot decode the bytes, the file is not an image and is rejected. We never trust the declared MIME type.
-3. **Normalize.** Apply EXIF rotation, resize to a maximum width of 800 px (never upscale), and encode as WebP.
-4. **Measure.** Read the final width and height and save them on the book.
-5. **Store.** Write to R2 at `covers/<userId>/<bookId>-<contentHash>.webp`. The content hash makes the file immutable, so it is safe to cache forever.
-6. **Serve.** `next/image` with the R2 public domain in `images.remotePatterns`.
+1. **Obtener los bytes.**
+   - *Búsqueda:* el servidor arma la URL de la imagen en `covers.openlibrary.org` a partir de un cover ID que devolvió nuestra propia búsqueda. **El cliente nunca manda una URL.** Manda un cover ID, y el servidor solo descarga de ese host. Eso previene SSRF.
+     - La URL es siempre `https://covers.openlibrary.org/b/id/<id>-L.jpg?default=false` (el id tiene que ser un entero positivo seguro; `default=false` hace que una portada inexistente devuelva 404 en vez de un placeholder de 1×1).
+     - Open Library redirige esa URL a archive.org. Los redirects se siguen a mano (`redirect: "manual"`, máximo 3) y solo hacia `https`, sin usuario ni puerto, y hacia estos hosts: `covers.openlibrary.org`, `archive.org` y `ia<n>.<xx>.archive.org` / `dn<n>.<xx>.archive.org`. Cadena observada: `covers.openlibrary.org` → `archive.org/download/...` → `ia<n>.us.archive.org/view_archive.php`. Cualquier otro destino se rechaza.
+     - Timeout total de 8 s (cadena y cuerpo). El cuerpo se lee en streaming y se corta al pasar 5 MB, sin confiar en `Content-Length`.
+   - *Carga desde el disco:* la persona elige un archivo de imagen de su computadora y el formulario lo sube en el mismo envío (`multipart/form-data`, campo `cover`; funciona sin JavaScript). Sirve en dos casos: agregar el libro a mano (`/library/new?manual=1`, el archivo es obligatorio) o reemplazar la portada de la edición elegida. Si el envío trae un archivo no vacío, gana sobre el `coverId`; un archivo vacío cuenta como ausente; sin `coverId` ni archivo, es un error de campo.
+     - **Límite: 5 MB**, medido sobre los bytes recibidos (no sobre `file.size`). Un archivo de 5 MB exactos se acepta; uno de un byte más se rechaza con el error "That image is larger than 5 MB.". Para que ese mensaje llegue al formulario, `experimental.serverActions.bodySizeLimit` está en `6mb`: limita el cuerpo HTTP crudo (la portada más los límites multipart y los demás campos), y por encima de eso Next corta la request antes de la acción con un error 500 genérico.
+     - **Formatos:** solo rasters que sharp reconozca: JPEG, PNG, WebP, AVIF (sharp lo reporta como `heif`), GIF y TIFF. Las fotos HEIC del iPhone (HEVC) no se aceptan: el sharp incluido no trae decodificador HEVC. **SVG se rechaza** (sharp lo rasterizaría, y un SVG es XML que puede referenciar recursos externos), igual que PDF, HTML y cualquier otra cosa. El MIME type y la extensión declarados se ignoran: manda lo que sharp detecta en los bytes. El mensaje es "That file isn't a supported image (JPEG, PNG, WebP, AVIF or GIF).".
+     - Una imagen animada (GIF, WebP) conserva solo el primer cuadro.
+     - Si el envío falla (validación, tamaño, formato), el navegador no puede conservar el archivo: el formulario conserva el resto de los valores y avisa que hay que elegir la imagen de nuevo.
+2. **Decodificar con sharp.** Si sharp no puede decodificar los bytes, el archivo no es una imagen y se rechaza. Nunca confiamos en el MIME type declarado. sharp rechaza imágenes de más de 50 megapíxeles (`limitInputPixels`) antes de decodificarlas, contra las bombas de descompresión.
+3. **Normalizar.** Aplicar la rotación EXIF, redimensionar a un ancho máximo de 800 px (nunca agrandar) y codificar como WebP.
+4. **Medir.** Leer el ancho y alto finales y guardarlos en el libro.
+5. **Guardar.** Escribir en `COVERS_DIR/<userId>/<bookId>-<16 hex aleatorios>.webp`. El nombre es único por guardado (nunca se deriva del contenido: dos guardados, aun de los mismos bytes, no comparten clave) y nunca se reescribe, así que el archivo es inmutable y se puede cachear para siempre. Al borrar un libro se borra también su archivo.
+6. **Servir.** Un route handler en `/covers/[...path]` lee el archivo del disco y lo devuelve con `Cache-Control: private, max-age=31536000, immutable`. Solo lo entrega si la sesión pertenece al `userId` de la ruta. Las imágenes ya están optimizadas en el paso 3, así que se muestran sin la optimización de `next/image`.
 
-Why copy covers instead of hotlinking them: external cover APIs are slow, sometimes return 1×1 placeholders, and can change their URLs. A collection app cannot have broken covers.
+Por qué copiamos las portadas en vez de linkear las de Open Library: su API de portadas es lenta, a veces devuelve placeholders de 1×1 y puede cambiar sus URLs. Un registro no puede tener portadas rotas.
 
-## Search
+## Búsqueda
 
-A Server Action calls Open Library `search.json` (title, author, ISBN, cover ID). If it finds nothing usable, the action falls back to the Google Books API. Results are normalized to one shape:
+La página `/library/new` (Server Component) llama a `searchEditions` con el término de `?q=` de un formulario GET, así que la búsqueda funciona sin JavaScript y exige sesión como el resto de `(app)`. `searchEditions` consulta `search.json` de Open Library con `fields=title,author_name,cover_i` y `limit=20`, y normaliza los resultados. Si el texto son 10 o 13 dígitos (con guiones o espacios; el ISBN-10 puede terminar en `X`) busca por `isbn`; si no, por `q`. El texto se recorta y debe tener entre 1 y 200 caracteres. Timeout de 8 s; un error, una respuesta no 2xx o una respuesta mal formada lanzan `OpenLibraryError`, que la página muestra como "Search is unavailable right now".
 
 ```ts
 type EditionCandidate = {
-  source: "openlibrary" | "googlebooks";
-  sourceId: string;      // cover id / volume id
+  coverId: number;          // cover id de Open Library
   title: string;
   authors: string[];
-  coverPreviewUrl: string;  // for the picker only; never stored
+  coverPreviewUrl: string;  // solo para el selector; nunca se guarda
 };
 ```
 
-Search runs on the server, so API keys stay secret, the client sees one stable shape, and we can add rate limiting later in a single place.
+Los resultados sin `cover_i` se descartan, y los repetidos (mismo `cover_i`) se muestran una sola vez: para los libros sin portada queda la carga desde el disco ("Add it manually", `?manual=1`). La búsqueda corre en el servidor, así el cliente ve una forma estable y el límite por usuario (ver Reglas de seguridad) vive en un único lugar. Cada request a Open Library lleva `User-Agent: Babel/1.0 (+<origen de BETTER_AUTH_URL>)`, nunca un contacto personal.
 
-## Masonry grid
+Si la persona ya eligió una edición (`?pick=<coverId>`) y Open Library falla, el límite de búsquedas se agotó o la edición ya no aparece en los resultados, la página igual muestra el formulario de edición, armado con el cover id (la vista previa se deriva de él), con título y autores vacíos (o los que se enviaron) y la nota "We couldn't reload this edition's details. Fill them in or search again.". Un `pick` que no es un cover id válido se ignora.
 
-- **Layout algorithm:** "shortest column first", computed in a small client component from the known aspect ratios and the container width. Each card is absolutely positioned with `transform: translate(x, y)`.
-- **DOM order stays chronological.** CSS `columns` was rejected because it orders items top-to-bottom per column, which breaks both reading order and keyboard tab order.
-- **Motion:** when filters change, cards move with a CSS `transform` transition (FLIP for free, because only `transform` changes). Under `prefers-reduced-motion` they jump without transition.
-- **SSR:** the server renders the cards with their aspect ratio in a simple CSS grid fallback. The client then upgrades to masonry, so there is no blank screen before hydration.
-- Revisit native CSS masonry once it is stable in all major browsers.
+### Guardar el libro
 
-## Project structure
+La Server Action `createBook` recibe `coverId`, `title`, `status`, `format` y `submissionToken` una vez cada uno, y los autores como campos `author` repetidos (el orden se mantiene; los vacíos se descartan y los repetidos se quitan sin distinguir mayúsculas). Valida con Zod: título de 1 a 300 caracteres, de 1 a 10 autores de hasta 200 caracteres (ni el título ni los autores pueden tener el carácter NUL, que Postgres no admite en texto), enums y, si no hay archivo, `coverId` entero positivo. La portada llega como `coverId` **o** como archivo `cover` (ver Carga desde el disco); sin ninguno de los dos devuelve "Choose an edition or upload a cover image.". El dueño sale siempre de la sesión. Si algo falla, devuelve los errores por campo y los valores enviados, sin lanzar. Después obtiene la portada (la decodifica del archivo subido, o la descarga de Open Library y la procesa), escribe el archivo y, en una transacción, crea los autores del usuario (reusa los que ya existen), el libro y las filas de `book_author`. Si la base falla, borra el archivo escrito.
+
+### Editar y borrar
+
+`getBook(userId, bookId)` devuelve un libro con sus autores en orden, o `null` si el id no es un uuid, no existe o es de otra persona (indistinguibles: la página responde 404). Las tres Server Actions de `actions.ts` tienen la forma `(prev, formData)`, así funcionan como form post sin JavaScript y con `useActionState`; el dueño sale de la sesión y el único id que llega del cliente es `bookId`, que siempre se verifica con `where id = ? and user_id = ?`. Un libro desconocido o ajeno devuelve `{ error: "Book not found.", notFound: true }` y no escribe ni borra nada.
+
+- **`updateStatus`** (`bookId`, `status`): cambia solo el estado y devuelve `{ message: "Saved: Finished" }`; un estado inválido devuelve `{ error }`. Sin fechas: solo se guarda el estado actual.
+- **`updateBook`** (`bookId` y los campos de `createBook`, sin `submissionToken`): mismas reglas de validación y mismos mensajes. La portada es opcional: un archivo `cover` no vacío gana, si no un `coverId` de Open Library, y sin ninguno se conserva la actual. El límite de altas (10 por minuto) se cuenta **solo cuando cambia la portada**, porque es lo que descarga o decodifica. Orden: se escribe el archivo nuevo (clave única); una transacción bloquea la fila con `SELECT … FOR UPDATE` (esa lectura fija la clave vieja, así que ediciones y borrados concurrentes del mismo libro hacen cola), actualiza el libro y reemplaza sus filas de `book_author` (autores nuevos con upsert, como en el alta); recién después del commit se borra el archivo viejo. Si la base falla, o el libro ya no existe, se borra el archivo nuevo y quedan intactos la fila y el archivo viejo. Sin cambio de portada no se toca ningún archivo; con cambio, aunque los bytes sean iguales, la clave es nueva y la vieja se borra. Si el borrado del archivo viejo falla solo se registra con `errorSummary` (nunca se toca el nuevo). Al terminar redirige a `/library/<id>`. En la misma transacción se borran los autores de la persona que ya ningún libro suyo usa (también al borrar un libro), así las ediciones no hacen crecer la tabla `author` sin límite.
+- **`deleteBook`** (`bookId`): borra la fila (las filas de `book_author` caen en cascada) y, en la misma transacción, los autores de la persona que ya ningún libro suyo usa; después del commit borra el archivo de portada; si ese borrado falla solo se registra con `errorSummary`. Redirige a `/library`.
+
+## Grilla masonry
+
+- **Algoritmo de layout:** "primero la columna más corta", calculado en un componente cliente chico a partir de las proporciones conocidas y el ancho del contenedor. Cada tarjeta se posiciona en absoluto con `transform: translate(x, y)`.
+- **El orden del DOM se mantiene cronológico.** Se descartó CSS `columns` porque ordena los elementos de arriba hacia abajo por columna, lo que rompe tanto el orden de lectura como el orden de tabulación del teclado.
+- **Movimiento:** cuando cambian los filtros, las tarjetas se mueven con una transición CSS de `transform`. Con `prefers-reduced-motion` saltan sin transición.
+- **SSR:** el servidor renderiza las tarjetas con su proporción en una grilla CSS simple de respaldo. Después el cliente la convierte en masonry, así que no hay pantalla en blanco antes de la hidratación.
+
+## Estructura del proyecto
 
 ```
 src/
   app/
-    (marketing)/page.tsx          # public landing
     (auth)/sign-in/page.tsx
-    (app)/library/page.tsx        # the grid
-    (app)/library/new/page.tsx    # search + upload
+    (auth)/sign-up/page.tsx
+    (app)/library/page.tsx        # la grilla
+    (app)/library/new/page.tsx    # búsqueda + carga desde el disco
     (app)/library/[bookId]/page.tsx
-    api/auth/[...all]/route.ts    # Better Auth handler
+    api/auth/[...all]/route.ts    # handler de Better Auth
+    covers/[...path]/route.ts     # sirve portadas desde COVERS_DIR
   db/
-    schema.ts                     # Drizzle tables
-    index.ts                      # db client
+    schema.ts                     # tablas de Drizzle
+    auth-schema.ts                # user, session, account, verification (Better Auth)
+    index.ts                      # cliente de la base
   lib/
-    auth.ts                       # Better Auth config + getSession helper
-    storage.ts                    # R2 client
-    covers.ts                     # sharp pipeline
-    search/                       # openlibrary.ts, googlebooks.ts
+    auth.ts                       # config de Better Auth + helper getSession
+    storage.ts                    # leer, escribir y borrar archivos en COVERS_DIR
+    covers.ts                     # pipeline de sharp
+    openlibrary.ts                # búsqueda y descarga de portadas
   features/books/
-    actions.ts                    # Server Actions (create, update, delete)
-    queries.ts                    # reads, always scoped by userId
+    actions.ts                    # Server Actions (crear, actualizar, borrar)
+    queries.ts                    # lecturas, siempre filtradas por userId
     components/                   # Masonry, BookCard, StatusPill...
-drizzle/                          # generated SQL migrations
+drizzle/                          # migraciones SQL generadas
 ```
 
-The rule for `features/`: code that knows about books lives there. `lib/` holds infrastructure that does not know what a book is.
+La regla para `features/`: el código que sabe de libros vive ahí. `lib/` contiene la infraestructura que no sabe qué es un libro.
 
-## Security rules
+## Reglas de seguridad
 
-1. **Every query is scoped by the session user.** `queries.ts` and `actions.ts` read `userId` from the session, never from input. A book id from the client is always checked with `where id = ? and user_id = ?`.
-2. **Validate every Server Action input** at the boundary with Zod: title length, author count, enums, file size.
-3. **No client-supplied URLs are fetched** (see Covers pipeline).
-4. **Uploads are decoded before storage**, and the stored file is always our own re-encoded WebP.
-5. Secrets stay in environment variables (`.env.local`, Vercel env). `.env.example` lists the names only.
+1. **Toda consulta se filtra por el usuario de la sesión.** `queries.ts` y `actions.ts` leen el `userId` de la sesión, nunca del input. Un id de libro que llega del cliente siempre se verifica con `where id = ? and user_id = ?`.
+2. **Validar todo input de Server Actions** en el borde con Zod: largo del título, cantidad de autores, enums, tamaño de archivo.
+3. **Nunca se descargan URLs enviadas por el cliente** (ver Pipeline de portadas).
+4. **Las cargas se decodifican antes de guardarse**, y el archivo guardado es siempre nuestro propio WebP re-codificado.
+5. **Las rutas de archivo nunca salen del input.** `storage.ts` arma la ruta con `userId`, `bookId` y el sufijo aleatorio, y rechaza cualquier ruta que resuelva fuera de `COVERS_DIR` (path traversal).
+6. Los secretos quedan en variables de entorno (`.env.local` en desarrollo, variables del servicio en Dokploy). `.env.example` lista solo los nombres.
 
-## Environment
+7. **Límites por usuario** (clave: el id de la sesión, nunca el input), en la tabla `rate_limit` de Better Auth con otro prefijo de clave (`search|<userId>`, `book-save|<userId>`; las de Better Auth son `<ip>|<ruta>`), ventana fija de 60 s con un único upsert atómico, así que sobreviven a reinicios y se comparten entre instancias:
+   - **Búsquedas: 30 por minuto.** Se cuentan en `src/proxy.ts` (corre una vez por request; la página se renderiza dos veces) y el proxy pasa el veredicto a la página en un header interno que borra si lo manda el cliente. Pasado el límite la tarjeta muestra "Too many searches. Try again in a minute." y no se llama a Open Library.
+   - **Altas: 10 por minuto** (Open Library o carga), contadas en `createBook` después de validar y antes de descargar o decodificar nada. Pasado el límite: "You're adding books too fast. Try again in a minute.", con los valores conservados y sin escribir ni descargar nada.
+   - Las llamadas bloqueadas también cuentan dentro de la ventana, que no se extiende. Si la base falla al contar una búsqueda, se deja pasar (la base ya es necesaria para la sesión).
+8. **Alta idempotente.** Cada render del formulario genera un `submissionToken` aleatorio (campo oculto). `createBook` lo guarda en `book.submission_token`, con índice único `(user_id, submission_token)`. Un segundo envío con el mismo token no crea nada y redirige a `/library`: si el primero ya terminó se detecta antes de descargar; si sigue en curso, decide el índice único (se borra el archivo de portada del segundo y se redirige). Los errores de validación no consumen el token: el formulario vuelve con el mismo, y el reenvío corregido funciona una vez. Los libros anteriores tienen el token en `NULL`.
+9. **Logs de fallas de portada** con `console.error` y solo resúmenes seguros: la descarga registra "Cover download failed: Could not download the cover (<motivo> at <host>)" (motivo: `status 404`, `timeout`, `too large`, `redirect not allowed`, nombre del error; host: uno de la lista permitida), y la decodificación "Cover decode failed" / "Upload decode failed" con `errorSummary`. Nunca URLs con query, rutas de archivo, tokens ni datos del usuario.
+10. **Límite de cuerpo.** `experimental.serverActions.bodySizeLimit: "6mb"` es global (lo necesitan las cargas de portadas) y `/sign-in` y `/sign-up` son públicos. Con un proxy, Next copia y guarda en memoria el cuerpo de cada request hasta `experimental.proxyClientMaxBodySize`; pasado ese tamaño deja de leer, registra una advertencia y sigue con el cuerpo parcial. Está en `6mb` (el default es 10 MB): es el mínimo que no recorta una carga de portada de 5 MB más el multipart, igual al límite de Server Actions. Después, `src/proxy.ts` responde 413 a los POST a `/sign-in` y `/sign-up` con `Content-Length` mayor a 64 KB o ausente (chunked). **El 413 llega después de esa lectura:** un cliente anónimo puede hacer que el servidor guarde hasta 6 MB por request antes del rechazo. El límite real antes de leer el cuerpo va en Traefik (ver "Chequeo de deploy: límite de cuerpo").
+11. **Errores de base en `createBook`** (comprobación del token y del límite): se registra solo `errorSummary` (nunca la query ni sus parámetros, que llevan el id de usuario) y la persona ve "We couldn't save the book. Try again." con los valores conservados y nada escrito. Si falla el conteo de una búsqueda, la búsqueda sigue (`Search limit failed: <código>` en el log).
+
+## Entorno
 
 ```
-DATABASE_URL=            # Neon Postgres connection string
-BETTER_AUTH_SECRET=
-BETTER_AUTH_URL=
-R2_ACCOUNT_ID=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-R2_BUCKET=
-R2_PUBLIC_URL=
-GOOGLE_BOOKS_API_KEY=    # optional; search falls back to Open Library only
+DATABASE_URL=            # connection string de Postgres
+BETTER_AUTH_SECRET=      # secreto de Better Auth; generalo con: openssl rand -base64 32
+BETTER_AUTH_URL=         # URL pública de la app (http://localhost:3000 en desarrollo)
+COVERS_DIR=              # carpeta de portadas, p. ej. ./data/covers en desarrollo; en Dokploy, un volumen montado
 ```
 
-## Build order
+Sin `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` o `DATABASE_URL`, `bun run build` falla; con un build ya hecho, `bun run start` arranca pero todas las requests devuelven 500. `BETTER_AUTH_URL` es obligatoria y en producción debe ser `https://...` (se acepta `http` solo para `localhost` y `127.0.0.1`, p. ej. `next start` local), para que la cookie de sesión sea `Secure`. La app nunca arma su URL base desde el header `Host`.
 
-1. Scaffold + schema + first migration *(this foundation)*.
-2. Auth (Better Auth, sign-in page, protected `(app)` layout).
-3. Library grid reading from the database (seeded data).
-4. Add book: search → pick → cover pipeline → save.
-5. Add book: manual upload fallback.
-6. Book detail: status change, edit, delete.
-7. Deploy (Vercel + Neon + R2).
+El rate limit de Better Auth (3 intentos por 10 s en sign-in/sign-up, solo activo con `NODE_ENV=production`) guarda sus contadores en Postgres (tabla `rate_limit`), así que sobreviven a reinicios y redeploys. La clave es la IP del cliente leída de **`x-real-ip`** (`CLIENT_IP_HEADER` en `src/lib/auth.ts`), la misma para `/api/auth/*` y para los formularios, que pasan por `auth.handler` en vez de `auth.api.*` justamente para quedar dentro del límite. Se eligió `x-real-ip` y no `x-forwarded-for` porque este último lo puede extender el cliente; `x-real-ip` lo fija el proxy y pisa el valor que mande el cliente. Si falta ese header en producción, el límite cae en un único contador compartido y la app lo registra con `console.error` (una vez por proceso).
 
-Each step is one reviewable PR.
+### Chequeo de deploy: proxy
+
+La app asume **exactamente un proxy inverso** (Traefik de Dokploy) delante, y que ese proxy pone `x-real-ip` y no confía en headers `X-Forwarded-*`/`X-Real-Ip` que traiga el cliente (comportamiento por defecto de Traefik, sin `forwardedHeaders.trustedIPs`). Después de cada cambio de proxy o de deploy inicial:
+
+1. Mandar `curl -H 'X-Real-Ip: 1.2.3.4' https://<dominio>/api/auth/get-session` y comprobar en la tabla `rate_limit` (o repitiendo 4 intentos de login) que la clave usa la IP real y no `1.2.3.4`.
+2. Si aparece una clave `no-trusted-ip|<ruta>` en `rate_limit`, o el log muestra `No x-real-ip header on a sign-in/sign-up request` (formularios) o `Rate limiting could not determine a client IP` (Better Auth), la app está recibiendo tráfico sin pasar por el proxy: corregir antes de abrir al público.
+
+No se pudo verificar el comportamiento de Traefik desde este entorno; el chequeo es la forma de confirmarlo en el servidor.
+
+### Chequeo de deploy: límite de cuerpo
+
+Next no puede rechazar un cuerpo antes de leerlo (ver regla 10), así que el tope de verdad para `/sign-in` y `/sign-up` se pone en Traefik: en Dokploy, un middleware `buffering` con `maxRequestBodyBytes` de unos 64 KB (65536) en un router que cubra solo esas dos rutas (`PathPrefix(`/sign-in`) || PathPrefix(`/sign-up`)`); el resto de la app conserva su límite de 6 MB por las cargas. Ojo: el proxy también cubre `/library/*`, así que un POST anónimo a esas rutas se lee hasta 6 MB antes de que el proxy lo mande a `/sign-in`. Si eso preocupa, Traefik puede exigir la cookie de sesión (`HeaderRegexp` sobre `Cookie`) para los POST a `/library/*` o aplicarles el mismo `buffering` de 6 MB.
+
+1. Mandar `curl -s -o /dev/null -w '%{http_code}' -X POST --data-binary @<archivo de 1 MB> https://<dominio>/sign-in` y comprobar que responde 413 desde Traefik (sin que el log de la app registre la advertencia de `proxyClientMaxBodySize`).
+2. Comprobar que un inicio de sesión normal y una carga de portada de 5 MB en `/library/new` siguen funcionando.
+
+## Riesgos aceptados
+
+- **Enumeración de emails en sign-up:** el registro revela si un email ya tiene cuenta (`USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`). Se mitiga con el rate limit por IP. Se revisa cuando exista verificación de email.
+
+## Deploy en Dokploy
+
+Guía paso a paso: [deploy.md](deploy.md). Decisiones:
+
+- **App:** `Dockerfile` multi-stage sobre `oven/bun` (Debian, por los binarios de sharp), usuario no root. Sin `output: "standalone"`: el contenedor necesita `drizzle-orm` y `postgres` para migrar y la app se prueba con `next start` sobre Bun. El build usa valores falsos de entorno solo en su etapa; la imagen final no los lleva.
+- **Postgres:** un servicio de base de datos de Dokploy en el mismo servidor. La app lo usa por `DATABASE_URL`.
+- **Portadas:** un volumen persistente montado en `COVERS_DIR=/data/covers`. Sin el volumen, cada redeploy borraría las portadas.
+- **Migraciones:** el comando de inicio corre `bun run db:migrate:prod` (`scripts/migrate.ts`: valida las variables de auth y aplica las migraciones con `DATABASE_URL`; no usa drizzle-kit ni carga archivos de entorno) y después arranca el servidor; si algo falla, el contenedor sale con error antes de `next start`. Que la versión anterior siga sirviendo depende del health check y del *Update Config* de Swarm (deploy.md, paso 3b). `bun run db:migrate` queda para desarrollo.
+- **Backups:** el registro vive en dos lugares, la base y el volumen de portadas. Hay que respaldar los dos; Dokploy tiene backups programados para la base, el volumen necesita su propia copia (ver deploy.md).
+
+## Orden de construcción
+
+1. Scaffold + schema + primera migración *(esta base)*.
+2. Auth (Better Auth, página de inicio de sesión, layout `(app)` protegido).
+3. Grilla del registro leyendo de la base (datos de seed).
+4. Agregar libro: búsqueda en Open Library → elegir → pipeline de portadas → guardar.
+5. Agregar libro: carga de la imagen desde el disco.
+6. Detalle del libro: cambio de estado, editar, borrar.
+7. Deploy en Dokploy (Dockerfile, Postgres, volumen de portadas, backups).
+
+Cada paso es un PR revisable.

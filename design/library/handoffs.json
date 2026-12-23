@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "08-dark-panel.html",
+  "handoffs": {
+    "08-dark-panel.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-21T18:53:35.954Z",
+      "startedAt": "2026-12-21T18:53:40.854Z",
+      "implementedAt": "2026-12-21T19:23:29.183Z",
+      "feature": "odd/tasks/babel-foundation.md",
+      "note": "Commits 97d03c5 (dark theme, whole app) and ec82270 (library sidebar shell). Kept masonry instead of the shelf rows (user choice)."
+    }
+  }
+}

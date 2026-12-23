@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+/* Single source of truth for the design system. Mirrors design/brand/01-ex-libris.html (Ex libris). */
+@theme {
+  --color-paper: #1b1714;
+  --color-surface: #26211c;
+  --color-band: #2e2823;
+  --color-ink: #f3eee2;
+  --color-ink-hover: #d9d1c1;
+  --color-muted: #a69e91;
+  --color-line: #3a332d;
+  --color-accent: #7b1e2d;
+  --color-accent-hover: #93283a;
+  --color-on-accent: #fbf8f1;
+  --color-accent-on-ink: #d89aa4;
+  --color-success: #8fb89a;
+
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  --text-title: 56px;
+  --text-title--line-height: 1.04;
+  --text-title--letter-spacing: -0.015em;
+  --text-title-sm: 34px;
+  --text-title-sm--line-height: 1.12;
+  --text-section: 28px;
+  --text-section--line-height: 1.1;
+  --text-section--letter-spacing: -0.01em;
+  --text-section-sm: 24px;
+  --text-empty: 22px;
+  --text-empty--line-height: 1.3;
+  --text-hero: 20px;
+  --text-caption-title: 17px;
+  --text-caption-title--line-height: 1.25;
+  --text-body: 17px;
+  --text-body--line-height: 1.55;
+  --text-meta: 14px;
+  --text-caption: 13px;
+  --text-label: 12px;
+  --text-tag: 11px;
+
+  --spacing-s1: 4px;
+  --spacing-s2: 8px;
+  --spacing-s3: 12px;
+  --spacing-s4: 16px;
+  --spacing-s5: 24px;
+  --spacing-s6: 32px;
+  --spacing-s7: 48px;
+  --spacing-s8: 64px;
+
+  --radius-pill: 999px;
+  --radius-control: 2px;
+  --radius-band: 2px;
+  --radius-cover: 2px 3px 3px 2px;
+
+  --shadow-cover-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-cover-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 14px 24px -14px rgba(0, 0, 0, 0.8);
+
+  --duration-hover: 0.25s;
+  --duration-layout: 0.5s;
+  --ease-hover: ease;
+  --ease-layout: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --duration-fast: 0.15s;
+  --duration-enter: 0.28s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-fade-in: fade-in var(--duration-enter) var(--ease-out) both;
+  --animate-rise-in: rise-in var(--duration-enter) var(--ease-out) both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Reduced motion: every transition and animation snaps to its end state (animations use `both` fill, so content stays visible). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Headings are serif at weight 500; the sans is only for small labels and buttons. */
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  color-scheme: dark;
+  font: var(--text-body) / var(--text-body--line-height) var(--font-serif);
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-on-ink);
+  outline-offset: 3px;
+}
+
+/* Color feedback on hover, press and focus: starts at once and takes --duration-fast. */
+@utility color-fade {
+  transition-property: color, background-color, border-color, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-hover);
+}
+
+/* Buttons: sans, uppercase, tracked, square corners (design/system.md "Buttons"). */
+@utility btn-primary {
+  display: inline-flex;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-s2);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  padding-inline: var(--spacing-s5);
+  color: var(--color-on-accent);
+  font: 600 var(--text-meta) / 1 var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-hover);
+  &:hover {
+    background: var(--color-accent-hover);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@utility btn-ghost {
+  display: inline-flex;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  padding-inline: var(--spacing-s5);
+  font: 600 var(--text-meta) / 1 var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-hover), border-color var(--duration-fast) var(--ease-hover);
+  &:hover {
+    color: var(--color-accent-on-ink);
+    border-color: var(--color-accent-on-ink);
+  }
+}
+
+/* Quiet text button (design/system.md "Book detail"): the low-emphasis action next to a ghost button, e.g. "Delete book". */
+@utility btn-quiet {
+  display: inline-flex;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  gap: var(--spacing-s2);
+  padding-inline: var(--spacing-s2);
+  color: var(--color-muted);
+  font: 600 var(--text-meta) / 1 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: color var(--duration-fast) var(--ease-hover);
+  &:hover {
+    color: var(--color-accent-on-ink);
+  }
+}
+
+/* Sign-in and sign-up: the "Ex libris" kicker with its rule, and the quiet inline link. */
+@utility auth-kicker {
+  @apply flex items-center gap-s4 font-sans text-label font-semibold uppercase tracking-[0.2em] text-accent-on-ink after:h-px after:flex-1 after:bg-line;
+}
+
+@utility auth-link {
+  @apply inline-block py-s3 font-semibold text-ink underline decoration-[1.5px] underline-offset-4 color-fade hover:text-accent-on-ink;
+}
+
+/* Add-book card (design/system.md "Add a book"): field label, field and the form alert. */
+@utility field-label {
+  @apply mb-s2 block font-sans text-label font-semibold uppercase tracking-[0.16em] text-muted;
+}
+
+@utility field-input {
+  @apply min-h-13 w-full rounded-control border border-muted bg-paper px-s4 font-serif text-body text-ink placeholder:text-muted aria-invalid:border-ink color-fade max-[760px]:bg-surface;
+}
+
+@utility alert {
+  @apply flex items-start gap-s3 rounded-control border border-l-4 border-ink border-l-accent-on-ink bg-accent-on-ink/10 px-s4 py-s3 font-sans text-[15px]/[1.4] font-semibold text-ink;
+}

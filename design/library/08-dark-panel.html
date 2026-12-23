@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babel — Library (dark sidebar)</title>
+<style>
+  /* Tokens from design/system.md. The system has no dark mode: this direction
+     inverts it with ink as the surface, paper as text and accent-on-ink as the accent.
+     Translucent paper layers are derived from --color-paper, not new tokens. */
+  :root {
+    --color-paper: #f3eee2;
+    --color-ink: #1b1714;
+    --color-ink-hover: #3a342d;
+    --color-accent: #7b1e2d;
+    --color-accent-hover: #5c1421;
+    --color-on-accent: #fbf8f1;
+    --color-accent-on-ink: #d89aa4;
+    --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --radius-control: 2px;
+    --radius-cover: 2px 3px 3px 2px;
+    --shadow-cover-hover: inset 0 0 0 1px rgba(0,0,0,.08), 0 14px 24px -14px rgba(0,0,0,.8);
+    --duration-hover: .25s;
+    --ease-hover: ease;
+
+    --text-2: rgba(243, 238, 226, .66);   /* secondary text on ink: ~7.4:1 */
+    --layer-1: rgba(243, 238, 226, .035); /* sidebar */
+    --layer-2: rgba(243, 238, 226, .07);  /* hover, fields */
+    --layer-3: rgba(243, 238, 226, .11);  /* active item */
+    --rule: rgba(243, 238, 226, .1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font: 17px/1.55 var(--font-serif);
+  }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--color-accent-on-ink); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Full-page shell: sidebar fixed in place, the main column scrolls. */
+  .panel {
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    transition: grid-template-columns var(--duration-hover) var(--ease-hover);
+  }
+  .panel.collapsed { grid-template-columns: 72px 1fr; }
+
+  /* Sidebar */
+  .side {
+    background: var(--layer-1);
+    border-right: 1px solid var(--rule);
+    display: flex; flex-direction: column;
+    padding: 28px 16px 16px;
+    min-height: 0;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px; margin-bottom: 16px;
+    border: 0; border-radius: 6px; background: none; color: var(--color-paper); cursor: pointer; text-align: left;
+  }
+  .brand:hover { background: var(--layer-2); }
+  .brand svg { flex: none; }
+  .brand svg { width: 30px; height: 30px; color: var(--color-paper); }
+  .brand span { font-size: 22px; font-weight: 500; letter-spacing: .32em; line-height: 1; white-space: nowrap; }
+
+  /* Collapsed: an icon rail; labels stay for screen readers, title gives a tooltip. */
+  .collapsed .side { padding-inline: 12px; overflow: hidden; }
+  .collapsed .brand { padding-inline: 9px; }
+  .collapsed .brand span, .collapsed .lbl, .collapsed .nav .n, .collapsed .now > div:not(.mini), .collapsed .now .chev {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .collapsed .group-label { font-size: 0; padding: 0; margin: 12px 0; }
+  .collapsed .nav button { justify-content: center; padding: 0; }
+  .collapsed .now { justify-content: center; padding: 12px 0; }
+
+  .nav { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
+  .group-label {
+    font: 600 11px/1 var(--font-sans); letter-spacing: .16em; text-transform: uppercase;
+    color: var(--text-2); padding: 24px 12px 10px; margin: 16px 0 0; border-top: 1px solid var(--rule);
+  }
+  .nav button {
+    width: 100%; min-height: 40px; display: flex; align-items: center; gap: 12px;
+    padding: 0 12px; border: 0; border-radius: 6px; background: none; cursor: pointer;
+    font: 14px/1 var(--font-sans); color: var(--text-2); text-align: left;
+  }
+  .nav button:hover { background: var(--layer-2); color: var(--color-paper); }
+  .nav button[aria-pressed="true"] { background: var(--layer-3); color: var(--color-paper); }
+  .nav svg { width: 15px; height: 15px; flex: none; }
+  .nav .n { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; opacity: .8; }
+
+  .now {
+    margin-top: auto; display: flex; align-items: center; gap: 12px;
+    padding: 12px; border-top: 1px solid var(--rule); text-decoration: none; color: inherit;
+    border-radius: 6px;
+  }
+  .now:hover { background: var(--layer-2); }
+  .now .mini { width: 34px; flex: none; }
+  .now .k { font: 600 10px/1 var(--font-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--color-accent-on-ink); }
+  .now .t { font-size: 15px; line-height: 1.25; margin: 6px 0 2px; }
+  .now .m { font: 12px/1.3 var(--font-sans); color: var(--text-2); }
+  .now .chev { margin-left: auto; color: var(--text-2); }
+
+  /* Main */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 20px 40px; border-bottom: 1px solid var(--rule); }
+  .search { position: relative; flex: 0 1 420px; }
+  .search svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; width: 15px; height: 15px; color: var(--text-2); }
+  .search input {
+    width: 100%; min-height: 40px; padding: 8px 14px 8px 40px;
+    background: var(--layer-2); border: 1px solid var(--rule); border-radius: 8px;
+    font: 14px var(--font-sans);
+  }
+  .search input::placeholder { color: var(--text-2); }
+  .search input:focus-visible { outline-offset: 0; }
+  .add {
+    margin-left: auto; min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--radius-control);
+    background: var(--color-accent); color: var(--color-on-accent); cursor: pointer;
+    font: 600 12px/1 var(--font-sans); letter-spacing: .14em; text-transform: uppercase;
+    transition: background var(--duration-hover) var(--ease-hover);
+  }
+  .add:hover { background: var(--color-accent-hover); }
+  .out { min-height: 40px; padding: 0 8px; border: 0; background: none; color: var(--text-2); font: 14px var(--font-sans); cursor: pointer; }
+  .out:hover { color: var(--color-accent-on-ink); }
+
+  .head { display: flex; align-items: baseline; gap: 16px; padding: 32px 40px 24px; }
+  .head h1 { margin: 0; font-size: 34px; font-weight: 500; letter-spacing: -.015em; line-height: 1.1; }
+  .head .count { font: 14px var(--font-sans); color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .sort {
+    margin-left: auto; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px;
+    border: 0; border-radius: 6px; background: none; color: var(--text-2); font: 14px var(--font-sans); cursor: pointer;
+  }
+  .sort:hover { background: var(--layer-2); color: var(--color-paper); }
+  .sort svg { width: 14px; height: 14px; }
+
+  .scroll { overflow-y: auto; padding: 0 40px 48px; min-height: 0; scrollbar-color: var(--layer-3) transparent; }
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 36px 28px; }
+  .card a { display: block; text-decoration: none; color: inherit; border-radius: 4px; }
+  .card a:focus-visible { outline-offset: 8px; }
+  /* Covers keep their real ratio and sit on a shared baseline, like a shelf. */
+  .shelf { aspect-ratio: 1 / 1.6; display: flex; align-items: flex-end; }
+  .cover {
+    position: relative; width: 100%; border-radius: var(--radius-cover); overflow: hidden;
+    display: flex; flex-direction: column; padding: 12% 10%; text-align: center;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 10px 18px -12px rgba(0,0,0,.7);
+    transition: transform var(--duration-hover) var(--ease-hover), box-shadow var(--duration-hover) var(--ease-hover);
+  }
+  .cover::after { /* spine */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(0,0,0,.22), transparent 3.5%, rgba(255,255,255,.07) 4.5%, transparent 7.5%);
+  }
+  .cover .ct { font-weight: 500; line-height: 1.08; }
+  .cover .ca { font: 600 8px/1.2 var(--font-sans); letter-spacing: .18em; text-transform: uppercase; opacity: .85; margin-top: auto; }
+  .cover.frame { box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  .cover.frame::before { content: ""; position: absolute; inset: 7%; border: 1px solid currentColor; opacity: .45; }
+  .cover.band .ct { margin-top: 18%; }
+  .cover.left { text-align: left; }
+  .card a:hover .cover, .card a:focus-visible .cover { transform: translateY(-4px); box-shadow: var(--shadow-cover-hover); }
+  .cap { padding-top: 12px; }
+  .cap .t { font-size: 16px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card a:hover .cap .t, .card a:focus-visible .cap .t { color: var(--color-accent-on-ink); }
+  .cap .m { display: flex; align-items: center; gap: 6px; margin-top: 4px; font: 13px/1.3 var(--font-sans); color: var(--text-2); min-width: 0; }
+  .cap .m svg { width: 12px; height: 12px; flex: none; }
+  .cap .a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { flex: none; margin-left: auto; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 999px; font-size: 11px; line-height: 1; letter-spacing: .04em; }
+  .empty { padding: 64px 0; text-align: center; font-size: 22px; line-height: 1.3; }
+  .empty p { margin: 0 0 20px; }
+  .ghost { min-height: 40px; padding: 0 18px; border: 1px solid var(--color-paper); border-radius: var(--radius-control); background: none; cursor: pointer; font: 600 12px/1 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; }
+  .ghost:hover { color: var(--color-accent-on-ink); border-color: var(--color-accent-on-ink); }
+
+  @media (max-width: 760px) {
+    .panel, .panel.collapsed { height: auto; min-height: 100vh; grid-template-columns: 1fr; }
+    /* Phones: folded keeps only the logo row, which opens the sections below it. */
+    .panel.collapsed .side nav, .panel.collapsed .now { display: none; }
+    .panel.collapsed .side { padding-bottom: 8px; }
+    .collapsed .brand span:not(.sr-only) { position: static; width: auto; height: auto; clip: auto; }
+    .side { border-right: 0; border-bottom: 1px solid var(--rule); padding: 16px 16px 8px; }
+    .brand { margin-bottom: 8px; }
+    .side nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+    .nav { flex-direction: row; gap: 6px; }
+    .nav li { flex: none; }
+    .nav button { min-height: 44px; border-radius: 999px; }
+    .group-label { display: none; }
+    .now { order: -1; margin: 0 0 12px; border: 1px solid var(--rule); }
+    .top { flex-wrap: wrap; padding: 16px; }
+    .search { flex: 1 1 100%; order: 3; }
+    .add, .out, .sort { min-height: 44px; }
+    .head { padding: 8px 16px 16px; }
+    .head h1 { font-size: 28px; }
+    .scroll { overflow: visible; padding: 0 16px 32px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 28px 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cover, .add, .panel { transition: none; } }
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+  <aside class="side" id="side" aria-label="Library sections">
+    <button class="brand" id="toggle" type="button" aria-controls="side-nav" aria-expanded="true" title="Hide sidebar">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M16 2.5 27.7 9.25v13.5L16 29.5 4.3 22.75V9.25z"/>
+        <path d="M16 11.5c-2-1.4-4.6-1.8-7-1.4v10.4c2.4-.4 5 0 7 1.4 2-1.4 4.6-1.8 7-1.4V10.1c-2.4-.4-5 0-7 1.4zM16 11.5v10.4"/>
+      </svg>
+      <span>BABEL</span><span class="sr-only"> sections</span>
+    </button>
+    <nav id="side-nav">
+      <ul class="nav" id="nav-main"></ul>
+      <p class="group-label" id="g-status">Status</p>
+      <ul class="nav" id="nav-status" aria-labelledby="g-status"></ul>
+      <p class="group-label" id="g-format">Format</p>
+      <ul class="nav" id="nav-format" aria-labelledby="g-format"></ul>
+    </nav>
+    <a class="now" href="#" id="now"></a>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <label class="search">
+        <span class="sr-only">Search your library</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
+        <input id="q" type="search" placeholder="Search by title or author" autocomplete="off">
+      </label>
+      <button class="add" type="button">Add book</button>
+      <button class="out" type="button">Sign out</button>
+    </div>
+    <div class="head">
+      <h1 id="view-title">All books</h1>
+      <span class="count" id="count" aria-live="polite"></span>
+      <button class="sort" type="button" aria-label="Sort: Recently added">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></svg>
+        Recently added
+      </button>
+    </div>
+    <div class="scroll">
+      <ul class="grid" id="grid"></ul>
+      <div class="empty" id="empty" hidden>
+        <p>No books match this search.</p>
+        <button class="ghost" type="button" id="clear">Clear search</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// r = cover height / width (real proportions); v = cover style.
+const books = [
+  { t: "Ficciones", a: "Jorge Luis Borges", s: "reading", f: "physical", r: 1.52, bg: "#2d4a3e", fg: "#e9dfc4", v: "frame" },
+  { t: "Rayuela", a: "Julio Cortázar", s: "finished", f: "physical", r: 1.55, bg: "#e7d9b5", fg: "#2a2018", v: "band", band: "#b23a2a" },
+  { t: "Pedro Páramo", a: "Juan Rulfo", s: "pending", f: "digital", r: 1.48, bg: "#8a6a3b", fg: "#f4ead2", v: "paint", p: "#c9a15a" },
+  { t: "The Death of Ivan Ilyich", a: "Leo Tolstoy", s: "finished", f: "physical", r: 1.56, bg: "#1f2a44", fg: "#e8e1cf", v: "frame" },
+  { t: "La invención de Morel", a: "Adolfo Bioy Casares", s: "reading", f: "digital", r: 1.5, bg: "#c8c3b4", fg: "#1c1c1c", v: "left" },
+  { t: "Notes from Underground", a: "Fyodor Dostoevsky", s: "pending", f: "physical", r: 1.53, bg: "#3b2a22", fg: "#e3c9a0", v: "paint", p: "#7a5236" },
+  { t: "El túnel", a: "Ernesto Sabato", s: "finished", f: "physical", r: 1.45, bg: "#111", fg: "#e8e2d4", v: "band", band: "#c43c2c" },
+  { t: "Cien años de soledad", a: "Gabriel García Márquez", s: "pending", f: "physical", r: 1.54, bg: "#d6b04c", fg: "#2b1d0e", v: "paint", p: "#2f6b4a" },
+  { t: "The Enchiridion", a: "Epictetus", s: "finished", f: "digital", r: 1.6, bg: "#ede6d3", fg: "#3a2f25", v: "frame" },
+  { t: "Los detectives salvajes", a: "Roberto Bolaño", s: "pending", f: "physical", r: 1.52, bg: "#5c6b73", fg: "#f1ece0", v: "left" },
+  { t: "Meditations", a: "Marcus Aurelius", s: "reading", f: "physical", r: 1.42, bg: "#6e2f2a", fg: "#f2dcc0", v: "frame" },
+  { t: "Austerlitz", a: "W. G. Sebald", s: "pending", f: "digital", r: 1.53, bg: "#9aa29a", fg: "#1d201d", v: "paint", p: "#4b524b" },
+  { t: "La Vita Nuova", a: "Dante Alighieri", s: "finished", f: "physical", r: 1.5, bg: "#e6dcc3", fg: "#5a1f1f", v: "band", band: "#7b1e2d" },
+  { t: "Stoner", a: "John Williams", s: "pending", f: "physical", r: 1.55, bg: "#2b3a2f", fg: "#dfd3b4", v: "left" },
+  { t: "The Book of Disquiet", a: "Fernando Pessoa", s: "pending", f: "digital", r: 1.52, bg: "#bfa27a", fg: "#231a12", v: "paint", p: "#5b4630" },
+  { t: "Kafka on the Shore", a: "Haruki Murakami", s: "finished", f: "physical", r: 1.53, bg: "#24304a", fg: "#f0c66a", v: "left" },
+  { t: "Antígona Vélez", a: "Leopoldo Marechal", s: "pending", f: "physical", r: 1.46, bg: "#efe8d8", fg: "#1b1714", v: "frame" },
+  { t: "The Mystical Theology", a: "Pseudo-Dionysius", s: "pending", f: "physical", r: 1.57, bg: "#1b2a6b", fg: "#d6c48a", v: "band", band: "#0f1a4a" },
+];
+
+const icon = {
+  all: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 2.5v11M5.5 2.5v11M8.5 2.5l3.5 11"/></svg>',
+  pending: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.25"/></svg>',
+  reading: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>',
+  finished: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/></svg>',
+  physical: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2.5h8.5v11H3zM5.5 2.5v11"/></svg>',
+  digital: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="1.75" width="9" height="12.5" rx="1.5"/><path d="M7 12h2"/></svg>',
+};
+const views = {
+  all: { label: "All books", test: () => true },
+  reading: { label: "Reading", test: b => b.s === "reading" },
+  pending: { label: "Pending", test: b => b.s === "pending" },
+  finished: { label: "Finished", test: b => b.s === "finished" },
+  physical: { label: "Physical", test: b => b.f === "physical" },
+  digital: { label: "Digital", test: b => b.f === "digital" },
+};
+let view = "all";
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function cover(b, small) {
+  const bg = b.v === "paint"
+    ? `radial-gradient(120% 70% at 30% 75%, ${b.p}, transparent 60%), radial-gradient(90% 60% at 80% 20%, rgba(255,255,255,.18), transparent 60%), ${b.bg}`
+    : b.v === "band" ? `linear-gradient(${b.bg} 0 62%, ${b.band} 62% 64%, ${b.bg} 64%)` : b.bg;
+  const size = small ? "display:none" : `font-size:clamp(11px, ${b.t.length > 18 ? 1.05 : 1.35}vw, 19px)`;
+  return `<div class="cover ${b.v}" style="aspect-ratio:1/${b.r};background:${bg};color:${b.fg}" aria-hidden="true">
+    <span class="ct" style="${size}">${esc(b.t)}</span><span class="ca" ${small ? 'style="display:none"' : ""}>${esc(b.a)}</span></div>`;
+}
+
+function navItem(key) {
+  const n = books.filter(views[key].test).length;
+  return `<li><button type="button" data-view="${key}" aria-pressed="${key === view}" title="${views[key].label} · ${n}">
+    <span aria-hidden="true">${icon[key]}</span><span class="lbl">${views[key].label}</span><span class="n">${n}</span></button></li>`;
+}
+
+function renderNav() {
+  document.getElementById("nav-main").innerHTML = navItem("all");
+  document.getElementById("nav-status").innerHTML = ["reading", "pending", "finished"].map(navItem).join("");
+  document.getElementById("nav-format").innerHTML = ["physical", "digital"].map(navItem).join("");
+}
+
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = books.filter(views[view].test).filter(b => !q || (b.t + " " + b.a).toLowerCase().includes(q));
+  document.getElementById("view-title").textContent = views[view].label;
+  document.getElementById("count").textContent = `${list.length} ${list.length === 1 ? "book" : "books"}`;
+  document.getElementById("grid").innerHTML = list.map(b => `<li class="card"><a href="#">
+      <div class="shelf">${cover(b)}</div>
+      <div class="cap"><div class="t">${esc(b.t)}</div>
+        <div class="m"><span aria-label="${b.s}" role="img">${icon[b.s]}</span><span class="a">${esc(b.a)}</span>${b.f === "digital" ? '<span class="tag">Digital</span>' : ""}</div>
+      </div></a></li>`).join("");
+  document.getElementById("empty").hidden = list.length > 0;
+}
+
+const reading = books.filter(b => b.s === "reading");
+document.getElementById("now").innerHTML = `<div class="mini">${cover(reading[0], true)}</div>
+  <div><div class="k">Now reading</div><div class="t">${esc(reading[0].t)}</div><div class="m">${reading.length} books in progress</div></div>
+  <svg class="chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>`;
+
+document.querySelector(".side nav").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-view]");
+  if (!btn) return;
+  view = btn.dataset.view;
+  renderNav(); render();
+  document.querySelector(`[data-view="${view}"]`).focus();
+});
+document.getElementById("q").addEventListener("input", render);
+document.getElementById("clear").addEventListener("click", () => { document.getElementById("q").value = ""; render(); document.getElementById("q").focus(); });
+const panel = document.getElementById("panel"), toggle = document.getElementById("toggle");
+function setOpen(open) {
+  panel.classList.toggle("collapsed", !open);
+  toggle.setAttribute("aria-expanded", open);
+  toggle.title = open ? "Hide sidebar" : "Show sidebar";
+}
+toggle.addEventListener("click", () => setOpen(panel.classList.contains("collapsed")));
+// Phones start with the sidebar folded away; desktop starts open.
+setOpen(!matchMedia("(max-width: 760px)").matches);
+renderNav(); render();
+</script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babel — Journal</title>
+<style>
+:root{--bg:#ece4d1;--surface:#fbf8ef;--ink:#26231d;--muted:#5b5446;--line:#d3c8ae;--accent:#a63d2a;--mark:#ffe58a}
+:root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[hidden]{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.btn{font:600 14px/1 var(--sans);border:1px solid transparent;border-radius:999px;padding:13px 22px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;white-space:nowrap}
+.btn-primary{background:var(--ink);color:var(--surface)}
+.btn-ghost{background:none;color:var(--ink);border-color:var(--ink)}
+.search input{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:10px 18px}
+.search input::placeholder{color:var(--muted)}
+.chip{font:inherit;background:none;border:0;color:var(--muted);padding:10px;min-height:44px;cursor:pointer;border-radius:6px}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed="true"]{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+.chip .n{font-size:12px;font-variant-numeric:tabular-nums;margin-left:3px}
+.group{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.group-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:8px}
+.grid{position:relative}
+.card{position:absolute;top:0;left:0;display:block;color:inherit;text-decoration:none;padding:0;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.ready .card{transition:transform .5s cubic-bezier(.2,.75,.2,1)}
+.empty{padding:80px 0;text-align:center}
+.empty p{font:22px/1.3 var(--serif);margin:0 0 16px}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+
+.cover{position:relative;container-type:inline-size;display:flex;flex-direction:column;padding:9%;color:var(--fg);overflow:hidden;overflow-wrap:break-word;hyphens:auto;border-radius:2px 3px 3px 2px;
+  background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,0) 3.5%,rgba(255,255,255,.07) 4.5%,rgba(255,255,255,0) 7.5%),var(--bg);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.cover .ct{font-family:var(--serif);font-size:12cqi;line-height:1.04;letter-spacing:-.01em;text-wrap:balance}
+.cover .ca{font-family:var(--sans);font-size:4.6cqi;letter-spacing:.14em;text-transform:uppercase}
+.v0{justify-content:space-between}
+.v1{justify-content:center;align-items:center;text-align:center;gap:7cqi}
+.v1 .ct{font-style:italic;padding:6cqi 0;border-block:1px solid currentColor}
+.v2 .ca{order:-1}
+.v2 .ct{margin:auto -9cqi;padding:7cqi 9cqi;background:var(--fg);color:var(--bg);font-family:var(--sans);font-weight:800;font-size:10cqi;letter-spacing:-.02em}
+.v3{justify-content:space-between}
+.v3 .ca{order:-1;font-weight:600}
+.v3 .ct{font-family:var(--sans);font-weight:900;text-transform:uppercase;font-size:10.5cqi;line-height:.94;letter-spacing:-.03em}
+
+.top{display:flex;align-items:center;gap:24px;padding:16px 40px;background:var(--surface);border-bottom:2px solid var(--ink)}
+.brand{font:700 14px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand span{font-weight:400;color:var(--muted)}
+.search{width:min(380px,100%)}
+.top .btn{margin-left:auto}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 36px;padding:6px 40px;border-bottom:1px solid var(--line)}
+#status{margin:0 0 0 auto;font:12px var(--mono);color:var(--muted)}
+.views{display:none}
+.split{display:grid;grid-template-columns:460px 1fr;align-items:start}
+.log{position:sticky;top:0;height:100vh;overflow:auto;background:var(--surface);border-right:2px solid var(--ink)}
+.log h2{margin:0;padding:22px 24px 10px;font:700 12px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+.log h2 span{font-weight:400;color:var(--muted);letter-spacing:.04em;text-transform:none;margin-left:8px}
+.month{position:sticky;top:0;z-index:1;margin:0;padding:12px 24px 8px;background:var(--surface);border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;font:700 13px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.month .n{font-weight:400;color:var(--muted);letter-spacing:0;text-transform:none}
+.month-sec ol{list-style:none;margin:0;padding:0;background:linear-gradient(90deg,transparent 71px,var(--accent) 71px,var(--accent) 72px,transparent 72px)}
+.entry{display:grid;grid-template-columns:72px 1fr;align-items:start;width:100%;min-height:56px;padding:12px 20px 12px 0;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer}
+.entry .day{font:700 22px/1.25 var(--mono);text-align:center;color:var(--accent)}
+.entry .what{font:17px/1.3 var(--serif);padding-left:16px}
+.entry .what em{font-style:italic}
+.entry .by{display:block;font:13px var(--sans);color:var(--muted);margin-top:1px}
+.entry .meta{display:block;font:12px var(--mono);color:var(--muted);margin-top:5px;letter-spacing:.02em}
+.entry:hover,.entry.hl{background:var(--mark)}
+.entry:focus-visible{outline-offset:-3px}
+.wall{padding:32px 40px 100px;min-width:0}
+.wall h2{margin:0 0 24px;font:700 12px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+.cap{padding:8px 6px 6px;font:12px var(--mono);color:var(--muted);letter-spacing:.02em}
+.card .cover{transition:outline-color .15s}
+.card.hl .cover{outline:4px solid var(--ink);outline-offset:4px}
+.card.hl .cap{background:var(--mark);color:var(--ink)}
+.card:focus-visible{outline-offset:6px}
+@media (max-width:900px){
+  .top{flex-wrap:wrap;padding:14px 16px;gap:12px}
+  .search{order:3;width:100%}
+  .bar{padding:4px 8px;gap:0 8px}
+  .group-label{display:none}
+  .chip{padding:10px 8px}
+  #status{margin:0 8px 6px;width:100%}
+  .views{display:flex;margin:10px 16px;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+  .views button{flex:1;min-height:44px;font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:0;background:none;color:var(--ink);cursor:pointer}
+  .views button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+  .split{display:block}
+  .log{position:static;height:auto;border-right:0}
+  body[data-view="log"] .wall,body[data-view="covers"] .log{display:none}
+  .wall{padding:20px 16px 80px}
+  .month{padding-inline:16px}
+  .entry .day{font-size:20px}
+}
+</style>
+</head>
+<body data-view="log">
+<header class="top">
+  <a class="brand" href="#">Babel <span>/ journal</span></a>
+  <div class="search" role="search">
+    <label class="sr-only" for="q">Search titles and authors</label>
+    <input id="q" type="search" placeholder="Search titles and authors" autocomplete="off">
+  </div>
+  <a class="btn btn-primary" href="#"><span aria-hidden="true">+</span> Add book</a>
+</header>
+<div class="bar">
+  <div class="group" role="group" aria-label="Reading status">
+    <span class="group-label" aria-hidden="true">Status</span>
+    <button class="chip" data-filter="status" data-value="all">All <span class="n" data-count="status:all"></span></button>
+    <button class="chip" data-filter="status" data-value="pending">Pending <span class="n" data-count="status:pending"></span></button>
+    <button class="chip" data-filter="status" data-value="reading">Reading <span class="n" data-count="status:reading"></span></button>
+    <button class="chip" data-filter="status" data-value="finished">Finished <span class="n" data-count="status:finished"></span></button>
+  </div>
+  <div class="group" role="group" aria-label="Format">
+    <span class="group-label" aria-hidden="true">Format</span>
+    <button class="chip" data-filter="format" data-value="all">All</button>
+    <button class="chip" data-filter="format" data-value="physical">Physical <span class="n" data-count="format:physical"></span></button>
+    <button class="chip" data-filter="format" data-value="digital">Digital <span class="n" data-count="format:digital"></span></button>
+  </div>
+  <p id="status" aria-live="polite"></p>
+</div>
+<div class="views" role="group" aria-label="View">
+  <button data-view="log" aria-pressed="true">Log</button>
+  <button data-view="covers" aria-pressed="false">Covers</button>
+</div>
+<div class="split">
+  <aside class="log" id="log" aria-labelledby="log-h">
+    <h2 id="log-h">Reading journal <span>newest first</span></h2>
+    <div id="months"></div>
+  </aside>
+  <main class="wall">
+    <h2>Covers</h2>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" hidden>
+      <p>No entries match these filters.</p>
+      <button id="clear" class="btn btn-ghost">Clear filters</button>
+    </div>
+  </main>
+</div>
+<script>
+(() => {
+  // [title, authors, status, format, height/width ratio, bg, fg, cover variant, date added] — newest first
+  const RAW = [
+    ["Nuestra parte de noche", ["Mariana Enriquez"], "reading", "physical", 1.53, "#140d0b", "#d9b26f", 0, "2026-12-09"],
+    ["The Left Hand of Darkness", ["Ursula K. Le Guin"], "reading", "digital", 1.5, "#5a6e8c", "#f5efe0", 1, "2026-12-06"],
+    ["The Elements of Typographic Style", ["Robert Bringhurst"], "pending", "physical", 1.72, "#efe9dc", "#8a1c1c", 1, "2026-12-04"],
+    ["Los suicidas del fin del mundo", ["Leila Guerriero"], "pending", "physical", 1.5, "#d9d4c7", "#1b1b1b", 3, "2026-12-02"],
+    ["Zama", ["Antonio Di Benedetto"], "pending", "physical", 1.48, "#c4622d", "#f6ead8", 2, "2026-12-01"],
+    ["Rayuela", ["Julio Cortázar"], "reading", "physical", 1.52, "#1f3a5f", "#f2e8d5", 0, "2026-11-27"],
+    ["Piranesi", ["Susanna Clarke"], "finished", "physical", 1.53, "#9fb7b0", "#1d2a2a", 0, "2026-11-22"],
+    ["Interaction of Color", ["Josef Albers"], "pending", "physical", 1.0, "#f2b134", "#1c3f94", 3, "2026-11-18"],
+    ["Klara and the Sun", ["Kazuo Ishiguro"], "finished", "digital", 1.5, "#f4d35e", "#2d3047", 1, "2026-11-15"],
+    ["Distancia de rescate", ["Samanta Schweblin"], "finished", "digital", 1.5, "#cfe0d4", "#213326", 0, "2026-11-10"],
+    ["Good Omens", ["Terry Pratchett", "Neil Gaiman"], "finished", "physical", 1.55, "#2b2b52", "#f7d046", 2, "2026-11-04"],
+    ["Persépolis", ["Marjane Satrapi"], "finished", "physical", 1.38, "#f5f5f0", "#111111", 3, "2026-10-29"],
+    ["Las aventuras de la China Iron", ["Gabriela Cabezón Cámara"], "finished", "physical", 1.5, "#e86a92", "#2a1430", 1, "2026-10-24"],
+    ["Kafka en la orilla", ["Haruki Murakami"], "pending", "digital", 1.55, "#2f6f73", "#f6e7c8", 2, "2026-10-19"],
+    ["Stoner", ["John Williams"], "finished", "physical", 1.54, "#e7dcc5", "#5b3a1e", 1, "2026-10-12"],
+    ["Austerlitz", ["W. G. Sebald"], "pending", "physical", 1.38, "#6b6b6b", "#f0f0f0", 3, "2026-10-05"],
+    ["Los detectives salvajes", ["Roberto Bolaño"], "pending", "physical", 1.47, "#e4572e", "#fff7ea", 2, "2026-09-28"],
+    ["La uruguaya", ["Pedro Mairal"], "finished", "digital", 1.5, "#a7c4e5", "#13263d", 0, "2026-09-21"],
+    ["Las ciudades invisibles", ["Italo Calvino"], "finished", "physical", 1.42, "#f1ece2", "#1d3557", 1, "2026-09-14"],
+    ["Mrs Dalloway", ["Virginia Woolf"], "finished", "physical", 1.45, "#d8a7b1", "#2c1a1d", 0, "2026-09-07"],
+    ["El entenado", ["Juan José Saer"], "pending", "physical", 1.48, "#b89f72", "#1b1b1b", 3, "2026-09-02"],
+    ["Ensayo sobre la ceguera", ["José Saramago"], "finished", "physical", 1.53, "#ffffff", "#111111", 3, "2026-08-25"],
+    ["The Design of Everyday Things", ["Don Norman"], "pending", "physical", 1.35, "#e63946", "#ffffff", 3, "2026-08-18"],
+    ["Middlemarch", ["George Eliot"], "pending", "digital", 1.6, "#4a5d3a", "#efe6cf", 1, "2026-08-09"],
+    ["El Aleph", ["Jorge Luis Borges"], "finished", "physical", 1.55, "#1a1a1a", "#c9a227", 1, "2026-07-30"],
+    ["Siddhartha", ["Hermann Hesse"], "finished", "physical", 1.6, "#e9a03b", "#3b1f0f", 2, "2026-07-21"],
+    ["Bartleby, el escribiente", ["Herman Melville"], "finished", "physical", 1.35, "#e0ddd5", "#333333", 0, "2026-07-12"],
+    ["El túnel", ["Ernesto Sabato"], "finished", "physical", 1.5, "#0f0f0f", "#e9e4da", 3, "2026-06-30"],
+    ["Pedro Páramo", ["Juan Rulfo"], "finished", "digital", 1.6, "#d8cfc0", "#2b2b2b", 0, "2026-06-14"],
+    ["La invención de Morel", ["Adolfo Bioy Casares"], "pending", "physical", 1.45, "#2e4d3a", "#e8e1cf", 0, "2026-05-27"],
+    ["Cien años de soledad", ["Gabriel García Márquez"], "finished", "physical", 1.53, "#8c2f1b", "#f4e4c1", 2, "2026-04-11"],
+    ["Ficciones", ["Jorge Luis Borges"], "finished", "physical", 1.55, "#c9a227", "#1a1a1a", 1, "2026-03-15"],
+  ];
+  const BOOKS = RAW.map(([t, a, s, f, r, bg, fg, v, d], i) => ({ t, a, s, f, r, bg, fg, v, d, id: i }));
+  const STATUS = { pending: "Pending", reading: "Reading", finished: "Finished" };
+  const FORMAT = { physical: "Physical", digital: "Digital" };
+  const GLYPH = { pending: "○", reading: "◐", finished: "●" };
+  const $ = (id) => document.getElementById(id);
+  const by = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " & " + a[a.length - 1] : a[0]);
+  const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const fmt = (d, o) => new Date(d + "T12:00:00").toLocaleDateString("en-US", o);
+  const fmtDate = (d) => fmt(d, { month: "short", day: "numeric", year: "numeric" });
+  const label = (b) => `${b.t}, by ${by(b.a)}. ${STATUS[b.s]}, ${FORMAT[b.f]}. Added ${fmtDate(b.d)}.`;
+
+  function cover(b) {
+    const c = document.createElement("span");
+    c.className = "cover v" + b.v;
+    c.style.setProperty("--bg", b.bg);
+    c.style.setProperty("--fg", b.fg);
+    c.style.aspectRatio = "1000 / " + Math.round(b.r * 1000);
+    c.setAttribute("aria-hidden", "true");
+    const t = document.createElement("span");
+    t.className = "ct";
+    t.textContent = b.t;
+    const a = document.createElement("span");
+    a.className = "ca";
+    a.textContent = by(b.a);
+    c.append(t, a);
+    return c;
+  }
+
+  // Shortest-column-first masonry: DOM order stays chronological; only transforms change.
+  function masonry(g, gap0, minCol) {
+    const items = [...g.children].filter((el) => !el.hidden);
+    const W = g.clientWidth;
+    if (!W) return;
+    const gap = W < 600 ? Math.round(gap0 * 0.6) : gap0;
+    const cols = Math.max(2, Math.floor((W + gap) / (minCol + gap)));
+    const cw = (W - gap * (cols - 1)) / cols;
+    const hs = new Array(cols).fill(0);
+    for (const el of items) {
+      el.style.width = cw + "px";
+      let c = 0;
+      for (let i = 1; i < cols; i++) if (hs[i] < hs[c] - 0.5) c = i;
+      el.style.transform = `translate(${Math.round(c * (cw + gap))}px, ${Math.round(hs[c])}px)`;
+      hs[c] += el.offsetHeight + gap;
+    }
+    g.style.height = (items.length ? Math.max(...hs) - gap : 0) + "px";
+  }
+
+  const state = { status: "all", format: "all", q: "" };
+  const matches = (el, ignore) =>
+    (ignore === "status" || state.status === "all" || el.dataset.status === state.status) &&
+    (ignore === "format" || state.format === "all" || el.dataset.format === state.format) &&
+    (!state.q || el.dataset.text.includes(state.q));
+  // Updates chip counts and aria-pressed from a list of elements carrying data-status/format/text.
+  function refreshControls(els) {
+    document.querySelectorAll("[data-count]").forEach((n) => {
+      const [k, v] = n.dataset.count.split(":");
+      n.textContent = els.filter((el) => matches(el, k) && (v === "all" || el.dataset[k] === v)).length;
+    });
+    document.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(state[b.dataset.filter] === b.dataset.value)));
+  }
+  function bindFilters(apply) {
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-filter]");
+      if (!b) return;
+      const k = b.dataset.filter, v = b.dataset.value;
+      state[k] = "toggle" in b.dataset && state[k] === v ? "all" : v;
+      apply();
+    });
+    const q = $("q");
+    q.addEventListener("input", () => { state.q = norm(q.value.trim()); apply(); });
+    $("clear").addEventListener("click", () => {
+      state.status = "all"; state.format = "all"; state.q = ""; q.value = "";
+      apply();
+      (document.querySelector('[data-filter][aria-pressed="true"]') || q).focus();
+    });
+  }
+  const dataOf = (el, b) => { el.dataset.id = b.id; el.dataset.status = b.s; el.dataset.format = b.f; el.dataset.text = norm(b.t + " " + b.a.join(" ")); };
+
+  const grid = $("grid"), months = $("months"), log = $("log");
+  let hover = null, pin = null;
+  const day = (d) => fmt(d, { day: "numeric" });
+
+  BOOKS.forEach((b) => {
+    const el = document.createElement("a");
+    el.href = "#"; el.className = "card";
+    dataOf(el, b);
+    el.setAttribute("aria-label", label(b));
+    el.append(cover(b));
+    el.insertAdjacentHTML("beforeend", `<div class="cap"><span aria-hidden="true">${GLYPH[b.s]}</span> ${STATUS[b.s]} · ${FORMAT[b.f]}</div>`);
+    el.addEventListener("click", (e) => { e.preventDefault(); pin = b.id; mark(); });
+    grid.append(el);
+  });
+  const groups = new Map();
+  BOOKS.forEach((b) => { const k = b.d.slice(0, 7); (groups.get(k) || groups.set(k, []).get(k)).push(b); });
+  for (const [k, list] of groups) {
+    const sec = document.createElement("section");
+    sec.className = "month-sec";
+    sec.setAttribute("aria-labelledby", "m-" + k);
+    sec.innerHTML = `<h3 class="month" id="m-${k}"><span>${fmt(k + "-15", { month: "long", year: "numeric" })}</span><span class="n"></span></h3><ol></ol>`;
+    list.forEach((b) => {
+      const li = document.createElement("li");
+      const en = document.createElement("button");
+      en.className = "entry";
+      dataOf(en, b);
+      en.innerHTML = `<span class="day" aria-hidden="true">${day(b.d)}</span><span class="what"><span class="sr-only">${fmt(b.d, { month: "long", day: "numeric" })}. </span>Added <em>${b.t}</em><span class="by">${by(b.a)}</span><span class="meta"><span aria-hidden="true">${GLYPH[b.s]}</span> ${STATUS[b.s]} · ${FORMAT[b.f]}</span></span>`;
+      en.addEventListener("click", () => {
+        pin = b.id; mark();
+        const c = grid.querySelector(`.card[data-id="${b.id}"]`);
+        if (matchMedia("(max-width:900px)").matches) setView("covers");
+        c.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      });
+      li.append(en);
+      sec.querySelector("ol").append(li);
+    });
+    months.append(sec);
+  }
+  const cards = [...grid.children], entries = [...document.querySelectorAll(".entry")];
+
+  function mark() {
+    document.querySelectorAll(".hl").forEach((el) => el.classList.remove("hl"));
+    for (const id of new Set([pin, hover])) if (id != null) document.querySelectorAll(`[data-id="${id}"]`).forEach((el) => el.classList.add("hl"));
+  }
+  // Keep the partner of the focused/hovered element in view inside the log pane.
+  function reveal(el) {
+    if (!el.classList.contains("entry") || log.offsetParent === null) return;
+    const r = el.getBoundingClientRect(), p = log.getBoundingClientRect();
+    if (r.top < p.top + 40 || r.bottom > p.bottom) log.scrollTop += r.top - p.top - p.height / 2;
+  }
+  const idOf = (e) => { const t = e.target.closest && e.target.closest("[data-id]"); return t && (t.matches(".card,.entry") ? t : null); };
+  document.addEventListener("mouseover", (e) => { const t = idOf(e); hover = t ? +t.dataset.id : null; mark(); if (t && t.classList.contains("card")) reveal(entries[+t.dataset.id]); });
+  document.addEventListener("mouseout", (e) => { if (idOf(e)) { hover = null; mark(); } });
+  document.addEventListener("focusin", (e) => { const t = idOf(e); if (t) { hover = +t.dataset.id; mark(); if (t.classList.contains("card")) reveal(entries.find((x) => x.dataset.id === t.dataset.id)); } });
+  document.addEventListener("focusout", (e) => { if (idOf(e)) { hover = null; mark(); } });
+
+  function setView(v) {
+    document.body.dataset.view = v;
+    document.querySelectorAll(".views button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+    layout();
+  }
+  document.querySelectorAll(".views button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+
+  const layout = () => masonry(grid, 28, 170);
+  function apply() {
+    let shown = 0;
+    for (const el of [...cards, ...entries]) el.hidden = !matches(el);
+    shown = cards.filter((c) => !c.hidden).length;
+    document.querySelectorAll(".month-sec").forEach((s) => {
+      const n = s.querySelectorAll(".entry:not([hidden])").length;
+      s.hidden = n === 0;
+      s.querySelector(".n").textContent = n + (n === 1 ? " entry" : " entries");
+    });
+    entries.forEach((e) => e.parentElement.hidden = e.hidden);
+    refreshControls(cards);
+    $("status").textContent = shown === cards.length ? `${shown} entries` : `Showing ${shown} of ${cards.length} entries`;
+    $("empty").hidden = shown > 0;
+    layout();
+  }
+  bindFilters(apply);
+  let lastW = 0;
+  new ResizeObserver((es) => { const w = es[0].contentRect.width; if (w !== lastW) { lastW = w; layout(); } }).observe(document.body);
+  apply();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
+})();
+</script>
+</body>
+</html>

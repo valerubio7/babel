@@ -1,0 +1,63 @@
+{
+  "title": "Babel — Library",
+  "brief": "The main screen of Babel, a personal log of the books you own and read: the books shown as covers in a masonry grid that keeps each cover's real proportions, with filters by reading status and format.",
+  "feature": "odd/tasks/babel-foundation.md",
+  "artboards": [
+    {
+      "file": "01-gallery.html",
+      "title": "Gallery",
+      "tradeoff": "Calm and scannable: title, author and status always visible under each cover; captions add vertical noise and lower cover density.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-editorial.html",
+      "title": "Editorial",
+      "tradeoff": "Most editorial: masthead, Now reading hero and month chapters with registry numbers; the fixed index rail costs 320px of grid and chapters split the masonry.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-reading-room.html",
+      "title": "Reading room",
+      "tradeoff": "Most immersive: dark room, covers only, floating dock; title and author appear only on hover or focus, so scanning relies on the covers themselves and touch users get titles only.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "04-journal.html",
+      "title": "Journal",
+      "tradeoff": "Most diary-like: a dated log of entries beside the covers, with entry and cover highlighting each other; the 460px log pane shrinks the cover grid to four columns and on mobile the log and covers become a toggle instead of one view.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "05-by-status.html",
+      "title": "By status",
+      "tradeoff": "Answers \"what am I reading now?\" fastest: a large Reading band, then Pending and Finished with counts; it drops chronology, so the date added shrinks to caption text and one scroll spans three separate masonries.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "06-wall-and-panel.html",
+      "title": "Wall + detail",
+      "tradeoff": "Densest and most direct: a 12-column caption-less wall with a status distribution strip and a side panel that changes status in one click; titles are readable only on the tiny cover art or inside the panel.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "07-gallery-reading.html",
+      "title": "Gallery + Reading",
+      "tradeoff": "Keeps 01's cover-first masonry and adds a Reading band with big covers on top, with lighter captions (title, author, a small status icon), so what you are reading now is the first thing you see; in exchange the grid only holds pending and finished books, and the status shows as an icon instead of a word.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "08-dark-panel.html",
+      "title": "Dark sidebar",
+      "tradeoff": "Closest to the reference, as a full page: dark, quiet, a sidebar that folds when you click the BABEL logo (icon rail on desktop, logo row only on phones) where status and format are permanent views, a Now reading card at its foot and covers on a shared shelf baseline; it inverts Babel's paper-and-ink brand (the system has no dark mode yet), drops the Reading band, and the open sidebar costs about one grid column.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "chosen": "04-bookplate-floating.html",
+  "handoffs": {
+    "01-bookplate-page.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-16T01:30:31.341Z",
+      "startedAt": null,
+      "implementedAt": null,
+      "feature": "odd/tasks/book-detail.md"
+    },
+    "04-bookplate-floating.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-16T02:20:11.071Z",
+      "startedAt": "2026-12-16T03:11:48.967Z",
+      "implementedAt": "2026-12-16T12:48:29.968Z",
+      "feature": "odd/tasks/book-detail.md",
+      "note": "Floating window via intercepting routes, full page on direct load; status, in-place edit with cover change, delete confirmation; works without JS."
+    }
+  }
+}
