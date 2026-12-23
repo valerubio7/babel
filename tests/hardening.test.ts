@@ -356,3 +356,27 @@ test("proxy body cap: a body just over proxyClientMaxBodySize gets 413, the serv
   big.set(png);
   redirectsTo((await post(MANUAL, [...base(), ["cover", file(big)]])).res, "/library");
 });
+
+/** Submit the no-JS sign-in form: its hidden `$ACTION_*` inputs plus the credentials, with or without the proxy's client IP header. */
+const signInForm = async (ip?: string) => {
+  const html = await (await fetch(BASE + "/sign-in")).text();
+  const body = new FormData();
+  for (const m of html.matchAll(/<input type="hidden" name="(\$ACTION[^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], (m[2] ?? "").replaceAll("&quot;", '"'));
+  body.append("email", "hard-ada@example.com");
+  body.append("password", "wrong-password");
+  const res = await fetch(BASE + "/sign-in", { method: "POST", redirect: "manual", headers: { origin: BASE, ...(ip ? { "x-real-ip": ip } : {}) }, body });
+  return (await res.text()).replaceAll("&#x27;", "'");
+};
+
+test("throttled sign-ins are logged, naming the shared counter when the proxy's client IP header is missing", async () => {
+  for (const ip of [undefined, "198.51.100.7"]) {
+    for (let i = 0; i < 3; i++) expect(await signInForm(ip)).toContain("Invalid email or password.");
+    expect(await signInForm(ip)).toContain("Too many attempts. Try again in a moment.");
+  }
+  await Bun.sleep(200); // let the server flush stderr
+  const throttled = await errLines("Sign-in or sign-up throttled");
+  expect(throttled).toHaveLength(2);
+  expect(throttled[0]).toContain("shared counter: no x-real-ip header");
+  expect(throttled[1]).toContain("one client IP");
+  expect(throttled[1]).not.toContain("198.51.100.7"); // the address itself is not logged
+});
