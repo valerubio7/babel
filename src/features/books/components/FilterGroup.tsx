@@ -7,7 +7,7 @@ export type Option<V extends string> = { value: V; label: string; count: number;
  * Desktop rail: text fades out (opacity keeps it in the accessibility tree) and the aside's overflow clips it. The icon keeps its place:
  * at rest it sits in the middle of the 72px rail, so nothing is centred or re-padded for the rail.
  */
-export const FOLD = "whitespace-nowrap transition-opacity duration-(--duration-enter) ease-out min-[761px]:group-data-[rail]/shell:opacity-0";
+export const FOLD = "whitespace-nowrap transition-opacity duration-(--duration-enter) ease-out min-[760px]:group-data-[rail]/shell:opacity-0";
 
 /** One sidebar entry: icon, label, count. In the rail the label stays for screen readers and the title is the tooltip. */
 export function NavButton({ id, label, count, icon, pressed, onClick }: { id: string; label: string; count: number; icon: ReactNode; pressed: boolean; onClick: () => void }) {

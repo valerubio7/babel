@@ -1,13 +1,13 @@
 /** The wordmark: spaced capitals B A B E L, the A without a crossbar and with a diamond in its counter, closed by a colophon rule.
  *  Letters are paths, not text, so it renders the same on every OS. Drawn on a 252×72 grid. */
 
-export type LogoTone = "paper" | "ink" | "oxblood";
+export type LogoTone = "dark" | "light" | "oxblood";
 
-// The diamond is the only accent in the logotype. Tones are named for the ground: "ink" is the dark page (default; rose diamond),
-// "paper" is a light ground (oxblood diamond), "oxblood" is the oxblood plate (diamond in the text color).
+// The diamond is the only accent in the logotype. Tones are named for the ground: "dark" is the dark page (default; rose diamond),
+// "light" is a light ground (oxblood diamond), "oxblood" is the oxblood plate (diamond in the text color).
 const ACCENT: Record<LogoTone, string> = {
-  paper: "var(--color-accent)",
-  ink: "var(--color-accent-on-ink)",
+  light: "var(--color-accent)",
+  dark: "var(--color-accent-on-ink)",
   oxblood: "currentColor",
 };
 
@@ -21,7 +21,7 @@ const L = "M-10.5 -32H0V-30.5H-3.3V-1.6H4.5C9 -1.6 10.5 -4.5 11 -8.5H12.2V0H-10.
 const A = "M71.5 18H77.2L63 50H56.2zM77.2 18H78.8L93.6 50H91.6z";
 
 /** The wordmark's shapes, `currentColor`, for use inside another `<svg>` (viewBox 0 0 252 72). */
-export function WordmarkShapes({ tone = "ink" }: { tone?: LogoTone }) {
+export function WordmarkShapes({ tone = "dark" }: { tone?: LogoTone }) {
   const accent = ACCENT[tone];
   return (
     <g aria-hidden="true" fill="currentColor">
@@ -39,7 +39,7 @@ export function WordmarkShapes({ tone = "ink" }: { tone?: LogoTone }) {
 }
 
 /** `width` in px (height follows the 252:72 ratio). Minimum 160 px wide; narrower, use the Seal alone. */
-export function Wordmark({ width = 252, tone = "ink", className }: { width?: number; tone?: LogoTone; className?: string }) {
+export function Wordmark({ width = 252, tone = "dark", className }: { width?: number; tone?: LogoTone; className?: string }) {
   return (
     <svg width={width} height={(width * 72) / 252} viewBox="0 0 252 72" role="img" aria-label="Babel" className={`block flex-none ${className ?? ""}`}>
       <WordmarkShapes tone={tone} />

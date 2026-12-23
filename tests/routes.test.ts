@@ -50,7 +50,8 @@ test("GET /library with a valid session returns 200 and renders the library (emp
   expect(res.status).toBe(200);
   const html = await res.text();
   expect(html).toContain("Your library is empty");
-  expect(html).toContain("aria-expanded");
+  expect(html).toContain('aria-controls="side-nav"');
+  expect(html).not.toContain("aria-expanded");
   expect(html).toContain("Sign out");
 });
 

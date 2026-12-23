@@ -13,7 +13,7 @@ export function SearchField() {
     setText(q);
   }
   return (
-    <div role="search" className="relative w-full min-w-0 min-[761px]:w-[min(420px,100%)]">
+    <div role="search" className="relative w-full min-w-0 min-[760px]:w-[min(420px,100%)]">
       <label htmlFor="q" className="sr-only">
         Search titles and authors
       </label>

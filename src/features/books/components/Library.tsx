@@ -10,7 +10,7 @@ import { SearchField } from "./SearchField";
 import { useFilters } from "./use-filters";
 
 const FIRST_ROW = 6; // eager images for roughly the first row at desktop widths
-// Tailwind's max-[760px] compiles to width < 760px; match it exactly.
+// Phone = width < 760px, the complement of Tailwind's min-[760px] (>= 760px).
 const PHONE = "(max-width: 759.98px)";
 const watchPhone = (cb: () => void) => {
   const mq = matchMedia(PHONE);
@@ -23,8 +23,9 @@ export function Library({ books, signOut }: { books: LibraryBook[]; signOut: Rea
   const [filters, update] = useFilters();
   // null = nobody clicked yet: CSS picks the default (open on desktop, folded on phones) so there is no flash.
   const [open, setOpen] = useState<boolean | null>(null);
-  const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => false);
-  const expanded = open ?? !phone;
+  const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => null);
+  // null while the viewport is unknown (server render, hydration) and nobody has clicked.
+  const expanded = open ?? (phone === null ? null : !phone);
 
   const shown = filterBooks(books, filters);
   const counts = countBooks(books, filters);
@@ -39,9 +40,9 @@ export function Library({ books, signOut }: { books: LibraryBook[]; signOut: Rea
     <div
       data-rail={open === false ? "" : undefined}
       data-stack={open === true ? undefined : ""}
-      className="group/shell grid min-h-screen grid-cols-[260px_minmax(0,1fr)] transition-[grid-template-columns] duration-(--duration-enter) ease-out motion-reduce:transition-none data-[rail]:min-[761px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-1"
+      className="group/shell grid min-h-screen grid-cols-[260px_minmax(0,1fr)] transition-[grid-template-columns] duration-(--duration-enter) ease-out motion-reduce:transition-none data-[rail]:min-[760px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-1"
     >
-      <LibrarySidebar books={books} filters={filters} counts={counts} expanded={expanded} onToggle={() => setOpen(!expanded)} onChange={update} />
+      <LibrarySidebar books={books} filters={filters} counts={counts} expanded={expanded} onToggle={() => setOpen(!(open ?? !phone))} onChange={update} />
 
       <main className="min-w-0">
         <div className="flex flex-wrap items-center gap-s4 border-b border-line px-s8 py-s4 max-[760px]:px-s4">

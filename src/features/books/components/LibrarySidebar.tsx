@@ -40,22 +40,22 @@ export function LibrarySidebar({
   books: LibraryBook[];
   filters: Filters;
   counts: ReturnType<typeof countBooks>;
-  expanded: boolean;
+  expanded: boolean | null; // null = viewport unknown (before hydration)
   onToggle: () => void;
   onChange: (next: Partial<Filters>) => void;
 }) {
   return (
     <aside
       aria-label="Library sections"
-      className="flex min-h-0 flex-col border-r border-line bg-surface px-s4 pt-s5 pb-s4 min-[761px]:sticky min-[761px]:top-0 min-[761px]:h-screen min-[761px]:self-start min-[761px]:overflow-x-hidden min-[761px]:overflow-y-auto max-[760px]:border-r-0 max-[760px]:border-b max-[760px]:px-s4 max-[760px]:pt-s4 max-[760px]:pb-s2"
+      className="flex min-h-0 flex-col border-r border-line bg-surface px-s4 pt-s5 pb-s4 min-[760px]:sticky min-[760px]:top-0 min-[760px]:h-screen min-[760px]:self-start min-[760px]:overflow-x-hidden min-[760px]:overflow-y-auto max-[760px]:border-r-0 max-[760px]:border-b max-[760px]:px-s4 max-[760px]:pt-s4 max-[760px]:pb-s2"
     >
       <button
         type="button"
-        aria-expanded={expanded}
+        aria-expanded={expanded ?? undefined}
         aria-controls="side-nav"
-        title={expanded ? "Hide sidebar" : "Show sidebar"}
+        title={expanded === null ? "Show or hide sidebar" : expanded ? "Hide sidebar" : "Show sidebar"}
         onClick={onToggle}
-        className="mb-s4 flex min-h-12 w-full cursor-pointer items-center gap-s3 rounded-control p-s2 text-left text-ink color-fade hover:bg-band min-[761px]:pl-[5px] max-[760px]:mb-s2 max-[760px]:min-h-11"
+        className="mb-s4 flex min-h-12 w-full cursor-pointer items-center gap-s3 rounded-control p-s2 text-left text-ink color-fade hover:bg-band min-[760px]:pl-[5px] max-[760px]:mb-s2 max-[760px]:min-h-11"
       >
         <span aria-hidden="true" className="flex">
           <Seal size={30} />

@@ -60,10 +60,13 @@ test("/library: sidebar, top bar, all books in newest-first DOM order, no Readin
   expect(html).not.toContain("In your hands");
   expect(html).not.toContain('viewBox="0 0 336 72"'); // no AppHeader lockup
   // Sidebar: the logo is the only fold toggle.
-  expect(html).toMatch(/<button[^>]*aria-expanded="true"[^>]*aria-controls="side-nav"[^>]*>/);
-  expect(html).toContain('title="Hide sidebar"');
+  // The viewport is unknown on the server, so the toggle carries no aria-expanded until hydration.
+  const toggles = html.match(/<button[^>]*aria-controls="side-nav"[^>]*>/g) ?? [];
+  expect(toggles).toHaveLength(1);
+  expect(toggles[0]).not.toContain("aria-expanded");
+  expect(toggles[0]).toContain('title="Show or hide sidebar"');
   expect(html).toContain("BABEL");
-  expect(html.match(/aria-expanded=/g)).toHaveLength(1);
+  expect(html).not.toContain("aria-expanded");
   // Nav: pressed state and counts.
   expect(nav(html, "status-all")).toEqual({ exists: true, pressed: true, title: "All books · 32" });
   expect(nav(html, "status-reading")).toEqual({ exists: true, pressed: false, title: "Reading · 3" });
@@ -144,7 +147,7 @@ test("empty account → empty state with Add book, no filters", async () => {
   expect(html).toContain('href="/library/new"');
   expect(h1(html)).toBe("Your library is empty");
   expect(html).toContain("Sign out");
-  expect(html).toContain("aria-expanded"); // the shell stays
+  expect(html).toContain('aria-controls="side-nav"'); // the shell stays
   expect(html).not.toContain("Sorted by date added");
   expect(html).not.toContain("Clear filters");
 });
