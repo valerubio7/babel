@@ -13,7 +13,7 @@ Four requests from one user message about the book detail and the add/edit forms
 ## Tasks
 
 - [x] T1 — S1 — delete only inside Edit — worker — commit: a59b38a
-- [ ] T2 — S4 — floating Add book window — worker — commit: —
+- [x] T2 — S4 — floating Add book window — worker — commit: 07ffc6a
 - [ ] T3 — S3 — compact add/edit form layout — worker — commit: —
 - [ ] T4 — S2 — author suggestions in add/edit — worker — commit: —
 - [ ] T5 — S5 — book flies to the detail window — worker — commit: —
@@ -25,3 +25,4 @@ Four requests from one user message about the book detail and the add/edit forms
 - **L3** (design): `design/detail-motion/` (git-excluded, embeds real covers) with `01-flight.html` "Book flies", `02-exit.html` "Closing animation", `03-stagger.html` "Staggered content".
 - **L4** (user, verbatim): "m gusta la opcion 1 de animacion" → S5/T5; `01-flight.html` chosen, 02 and 03 are alternatives. Order now T2 → T5 → T3 → T4 (T5 and T2 both touch the floating window).
 - **L5** (T1 evidence): PR #12, commit a59b38a; full suite 267 pass.
+- **L6** (T2 evidence): commit 07ffc6a; full suite 268 pass; window behavior checked only through the RSC payload (no browser).
