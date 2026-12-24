@@ -17,7 +17,7 @@ Four requests from one user message about the book detail and the add/edit forms
 - [x] T2 — S4 — floating Add book window — worker — commit: 07ffc6a
 - [x] T3 — S3 — compact add/edit form layout — worker — commit: d275017
 - [x] T4 — S2 — author suggestions in add/edit — worker — commit: e8632df
-- [ ] T6 — S6 — no full pages: direct loads open the window over the library — worker — commit: —
+- [x] T6 — S6 — no full pages: direct loads open the window over the library — worker — commit: e072484
 - [x] T5 — S5 — book flies to the detail window — worker — commit: fcb18a6
 
 ## Log
@@ -32,3 +32,4 @@ Four requests from one user message about the book detail and the add/edit forms
 - **L8** (T3 evidence): commit d275017; overflow before→after at 1440×900: add window 20→0, edit window 138→0, pages 54–171→0; at 1366×768: add window 152→0, edit window 270→55, pages 186–303→93–122; full suite 270 pass.
 - **L9** (T4 evidence): commit e8632df; suggestAuthors (accent/case folding, any word, prefix/contains, typo distance 1 for 4+ letters and 2 from 8, exact name → none, max 5) with 7 RED→GREEN tests; owner-scoped listAuthorNames; full suite 278 pass; combobox checked in headless Chromium incl. keyboard pick. Feature complete.
 - **L10** (user, verbatim): "muy mal, se supone q habiamos eliminado las paginas completas". No earlier record of removing them (book-detail L8 kept the full page on direct load); the S4 clause keeping `/library/new` as a full page was added by the parent without a request. → S6/T6.
+- **L11** (T6 evidence): commit e072484 (404 authored lines, one slice past ~400: kept whole since the layout move and the page removal are one rule). Library rendered once in library/layout.tsx (Next keeps the previous page hidden; a library per page duplicated ids). Full suite 278 pass; independent verify (Risk item 2) PASS on all 5 items; native review approved (review-10525628a02ec615) with advisory R3-001: no browser test for the direct-load close path (isLibraryEntry / push fallback).
