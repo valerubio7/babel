@@ -10,10 +10,10 @@ export const BACKGROUND_ID = "library-root";
 const entryIndex = () => (window as { navigation?: { currentEntry: { index: number } | null } }).navigation?.currentEntry?.index;
 
 /**
- * The floating book window over the still-mounted library. A dialog named by the book title; focus starts on Close and goes back to the card that opened it;
+ * The floating window over the still-mounted library (a book, or the add form; `label` is the top bar text). A dialog named by its title; focus starts on Close and goes back to the card that opened it;
  * the library behind is inert; Esc, Close and a click outside leave. `locked` (a layer such as the delete confirmation is open) makes the header inert too.
  */
-export function BookModal({ titleId, locked, children }: { titleId: string; locked: boolean; children: ReactNode }) {
+export function BookModal({ titleId, label = "Book detail", locked, children }: { titleId: string; label?: string; locked: boolean; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -76,7 +76,7 @@ export function BookModal({ titleId, locked, children }: { titleId: string; lock
         className="animate-rise-in relative flex max-h-full w-[1040px] max-w-full flex-col overflow-hidden rounded-band border border-ink bg-paper max-[760px]:h-dvh max-[760px]:max-h-none max-[760px]:rounded-none max-[760px]:border-0"
       >
         <div inert={locked} className="flex flex-none items-center justify-between gap-s4 border-b border-line bg-paper py-s2 pr-s3 pl-s6 max-[760px]:pl-s5">
-          <p className="field-label m-0">Book detail</p>
+          <p className="field-label m-0">{label}</p>
           <button
             ref={close}
             type="button"
