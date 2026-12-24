@@ -25,5 +25,14 @@ export function readAuthConfig(env: Record<string, string | undefined> = process
   if (env.NODE_ENV === "production" && protocol !== "https:" && !isLocalHost) {
     throw new Error(`BETTER_AUTH_URL must be https in production (got ${baseURL}); otherwise the session cookie is not Secure.`);
   }
-  return { secret, baseURL };
+
+  // One header only, never a list: the app reads the IP from a header its own proxy sets and overwrites.
+  const clientIpHeader = (env.CLIENT_IP_HEADER?.trim() || "x-real-ip").toLowerCase();
+  if (clientIpHeader !== "x-real-ip" && clientIpHeader !== "cf-connecting-ip") {
+    throw new Error(
+      `CLIENT_IP_HEADER must be exactly \`x-real-ip\` (Traefik directly in front, the default) or \`cf-connecting-ip\` (Cloudflare Tunnel); got ${env.CLIENT_IP_HEADER}. ` +
+        "Other headers such as x-forwarded-for can be extended by the client, which would let anyone choose the IP the rate limit counts.",
+    );
+  }
+  return { secret, baseURL, clientIpHeader } as { secret: string; baseURL: string; clientIpHeader: "x-real-ip" | "cf-connecting-ip" };
 }

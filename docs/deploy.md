@@ -78,7 +78,7 @@ En **Domains → Add Domain**: host `babel.example.com` (**tu dominio real**), *
 
 Dokploy usa Traefik. Dos cosas de [architecture.md](architecture.md) ("Chequeo de deploy") dependen de él.
 
-**Cabeceras del proxy.** La app lee la IP del cliente de `x-real-ip`, que Traefik fija él mismo y pisa si el cliente la manda, siempre que **no** confíe en cabeceras `X-Forwarded-*` externas:
+**Cabeceras del proxy.** La app lee la IP del cliente de `x-real-ip` (o de `cf-connecting-ip` con `CLIENT_IP_HEADER`, ver "Publicar con Cloudflare Tunnel"), que Traefik fija él mismo y pisa si el cliente la manda, siempre que **no** confíe en cabeceras `X-Forwarded-*` externas:
 
 - No actives `forwardedHeaders.insecure` ni `forwardedHeaders.trustedIPs` en los entrypoints de Traefik (el default de Dokploy no los activa; revisalo en **Settings → Traefik → Static config / Edit traefik.yml** de tu versión).
 - No publiques el puerto 3000 del contenedor en el host: si se puede llegar a la app sin pasar por Traefik, cualquiera elige su `x-real-ip` y el rate limit no sirve.
@@ -105,6 +105,23 @@ http:
 ```
 
 Notas honestas: los nombres (`websecure`, `letsencrypt`, el nombre del servicio) son los del Dokploy por defecto pero **verificalos en tu versión**; no pude probar Traefik desde este entorno. Sobre los POST anónimos a `/library/*` (se leen hasta 6 MB antes de pasar a `/sign-in`): si preocupa, repetí el patrón con `maxRequestBodyBytes: 6291456` en un router con la regla ``PathPrefix(`/library`)`` o exigí la cookie de sesión con `HeaderRegexp` sobre `Cookie`. Para empezar es aceptable dejarlo así.
+
+## Publicar con Cloudflare Tunnel (servidor sin puertos abiertos)
+
+Para un servidor en casa sin puertos públicos: `visitante → Cloudflare → cloudflared (en tu servidor) → Traefik de Dokploy → app`. **Nada de esto está probado contra un Cloudflare/Dokploy reales**; verificá cada paso en tu versión.
+
+1. **DNS:** en Cloudflare creá una cuenta (plan gratuito) y agregá `babelexlibris.site`. En Hostinger cambiá los *nameservers* del dominio por los dos que te indique Cloudflare y esperá a que lo marque activo.
+2. **Túnel:** en Cloudflare Zero Trust → **Networks → Tunnels → Create a tunnel** (tipo *Cloudflared*). Copiá el *token*.
+3. **Conector en el servidor:** `docker run -d --name cloudflared --restart unless-stopped --network dokploy-network cloudflare/cloudflared:latest tunnel --no-autoupdate run --token <TOKEN>`. Ponerlo en la red de Dokploy (`dokploy-network`, verificá el nombre con `docker network ls`) le deja llegar a Traefik por nombre. También podés crearlo como aplicación Docker en Dokploy con esa misma imagen y comando, y el token como variable.
+4. **Public hostname** del túnel: `babelexlibris.site` → servicio `http://<host de Traefik>:80`. El host depende de la red del conector (por ejemplo `dokploy-traefik` si comparte `dokploy-network`, o la IP del servidor en la LAN si usa red del host); **verificá la dirección desde el contenedor del conector**.
+5. **Dokploy → Domains → Add Domain:** host `babelexlibris.site`, Path `/`, **Container Port `3000`**, **HTTPS desactivado** (el TLS termina en Cloudflare; el tramo cloudflared→Traefik es http dentro de tu red).
+6. **Variables de la app:** `CLIENT_IP_HEADER=cf-connecting-ip` y `BETTER_AUTH_URL=https://babelexlibris.site`, y redeploy. Detrás del túnel `x-real-ip` es la dirección de cloudflared y todos los visitantes compartirían un único contador de rate limit; Cloudflare manda la IP real en `cf-connecting-ip` y pisa la que mande el cliente. Cualquier otro valor de `CLIENT_IP_HEADER` impide arrancar.
+7. **Modo SSL de Cloudflare:** "Full"/"Full (strict)" **no hace falta**: no hay origen https al que Cloudflare se conecte, el túnel es una conexión saliente cifrada de cloudflared a Cloudflare. El visitante ve el certificado de Cloudflare (cualquier modo SSL sirve, no afecta al túnel).
+8. **Router:** no abras ningún puerto (ni 80 ni 443), y si ya tenías reenvíos hacia este servidor de un deploy anterior, borralos. La sección 5 (HTTPS con Let's Encrypt y registro A) no aplica. Comprobalo desde fuera de tu red (por ejemplo el celular con datos móviles): `curl -m 5 http://<tu IP pública>/sign-in` tiene que fallar por timeout; si responde, cualquiera de internet puede llegar a Traefik sin Cloudflare y elegir su `cf-connecting-ip`.
+
+**Chequeos con el túnel** (reemplazan al 4 de la sección 8; los demás valen igual con `D=babelexlibris.site`): desde **fuera** de tu red mandá `curl -s -H 'CF-Connecting-IP: 1.2.3.4' -H 'X-Real-Ip: 5.6.7.8' https://babelexlibris.site/api/auth/get-session` y comprobá en `select key from rate_limit;` que aparece tu IP pública real y **ni** `1.2.3.4|` **ni** `5.6.7.8|`.
+
+**Advertencia de LAN:** quien llegue a Traefik directamente desde tu red doméstica (sin pasar por Cloudflare) puede elegir su `cf-connecting-ip` y saltarse el rate limit. No expongas el puerto de Traefik más allá de la LAN (ni lo reenvíes en el router).
 
 ## 7. Backups de las portadas
 

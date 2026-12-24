@@ -40,3 +40,23 @@ test("outside production an http BETTER_AUTH_URL is fine", async () => {
   const r = await loadAuth({ NODE_ENV: "development", BETTER_AUTH_URL: "http://babel.example.com" });
   expect(r.exitCode).toBe(0);
 });
+
+const base = { BETTER_AUTH_SECRET: "x", BETTER_AUTH_URL: "http://localhost:3000" };
+
+test("CLIENT_IP_HEADER defaults to x-real-ip when unset or empty", async () => {
+  const { readAuthConfig } = await import("../src/lib/auth-config");
+  expect(readAuthConfig(base).clientIpHeader).toBe("x-real-ip");
+  expect(readAuthConfig({ ...base, CLIENT_IP_HEADER: "" }).clientIpHeader).toBe("x-real-ip");
+});
+
+test("CLIENT_IP_HEADER accepts cf-connecting-ip case-insensitively", async () => {
+  const { readAuthConfig } = await import("../src/lib/auth-config");
+  expect(readAuthConfig({ ...base, CLIENT_IP_HEADER: "CF-Connecting-IP" }).clientIpHeader).toBe("cf-connecting-ip");
+});
+
+test("any other CLIENT_IP_HEADER (or a list) is a startup error naming both allowed values", async () => {
+  const { readAuthConfig } = await import("../src/lib/auth-config");
+  for (const value of ["x-forwarded-for", "x-real-ip,cf-connecting-ip"]) {
+    expect(() => readAuthConfig({ ...base, CLIENT_IP_HEADER: value })).toThrow(/CLIENT_IP_HEADER.*x-real-ip.*cf-connecting-ip/);
+  }
+});

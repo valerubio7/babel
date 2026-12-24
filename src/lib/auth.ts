@@ -7,14 +7,15 @@ import { cache } from "react";
 import { db } from "@/db";
 import { readAuthConfig } from "./auth-config";
 
-const { secret, baseURL } = readAuthConfig();
+const { secret, baseURL, clientIpHeader } = readAuthConfig();
 
 /**
- * Header the client IP is read from, for the rate limit and the session record. Behind Traefik (Dokploy)
- * this is x-real-ip, which the proxy sets itself and overwrites if a client sends it; x-forwarded-for is
- * client-extendable. The public /api/auth route and the forms (callAuth) both use this one name.
+ * Header the client IP is read from, for the rate limit and the session record: `x-real-ip` (Traefik in front, the
+ * default) or `cf-connecting-ip` (Cloudflare Tunnel), chosen by CLIENT_IP_HEADER and validated in readAuthConfig.
+ * Both are set by the proxy, which overwrites a client-sent copy; x-forwarded-for is client-extendable.
+ * The public /api/auth route and the forms (callAuth) both use this one name.
  */
-export const CLIENT_IP_HEADER = "x-real-ip";
+export const CLIENT_IP_HEADER = clientIpHeader;
 
 export const auth = betterAuth({
   secret,
