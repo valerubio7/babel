@@ -93,15 +93,15 @@ test("authorLine and bookLabel follow 07", () => {
 });
 
 test("justifyRows: covers keep their ratio, rows fill the width in date order, the last row is not stretched", () => {
-  // 700px wide: gap 34, target cover height 320. Three squares overflow, so the row shrinks to (700 - 68) / 3.
-  const h = (700 - 68) / 3;
-  expect(justifyRows([1, 1, 1, 0.5], 700)).toEqual({
+  // 900px wide: gap 34, target cover height 400. Three squares overflow, so the row shrinks to (900 - 68) / 3.
+  const h = (900 - 68) / 3;
+  expect(justifyRows([1, 1, 1, 0.5], 900)).toEqual({
     gap: 34,
     slots: [
       { x: 0, width: h, row: 0 },
-      { x: 245, width: h, row: 0 },
-      { x: 489, width: h, row: 0 },
-      { x: 0, width: 160, row: 1 }, // last row stays at the target height, left-aligned
+      { x: 311, width: h, row: 0 },
+      { x: 623, width: h, row: 0 },
+      { x: 0, width: 200, row: 1 }, // last row stays at the target height, left-aligned
     ],
   });
   // under 600px: gap 17, target 230
