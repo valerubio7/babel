@@ -24,9 +24,6 @@ export function BookEditForm({
   pickedPreview,
   cancelHref,
   searchHref,
-  className,
-  platePad,
-  modal,
   authorNames,
 }: {
   book: Book;
@@ -35,15 +32,11 @@ export function BookEditForm({
   pickedPreview: string | null;
   cancelHref: string;
   searchHref: string;
-  className: string;
-  platePad: string;
-  modal: boolean;
   authorNames: string[];
 }) {
   const [state, formAction, pending] = useActionState(saveBook, {});
   const v = state.values;
   const e = state.errors ?? {};
-  const H = modal ? "h2" : "h1";
   const hydrated = useSyncExternalStore(noop, () => true, () => false); // add/remove only exist with JS
 
   // Same author rows as the add form: the stored ones, plus one empty row to type a new one (the only way to add an author without JS).
@@ -77,14 +70,14 @@ export function BookEditForm({
         setOwnUrl(null); // React resets the form after an action: the file input is empty again
         setOwnName(null);
       }}
-      className={className}
+      className="grid grid-cols-[320px_1fr] items-start gap-s5 max-[760px]:grid-cols-1"
     >
       <input type="hidden" name="bookId" value={book.id} />
       {coverId && <input type="hidden" name="coverId" value={coverId} />}
 
-      <div className={`${PLATE_EDIT} ${platePad} gap-s3!`}>
+      <div className={`${PLATE_EDIT} px-s4 pb-s4 pt-s5 gap-s3!`}>
         <div className="flex w-full justify-center">
-          <span className={`${COVER} ${modal ? "max-w-[220px]" : "max-w-[260px]"} max-[760px]:max-w-[220px]`}>
+          <span className={`${COVER} max-w-[220px]`}>
             {/* Plain img: our own cover, a blob of the chosen file or an Open Library preview. Decorative: the heading carries the name. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={previewSrc} width={book.coverWidth} height={book.coverHeight} alt="" className="block h-auto w-full" />
@@ -120,9 +113,9 @@ export function BookEditForm({
 
       <section aria-labelledby="edit-title" className={`${BOOKPLATE} p-s5! max-[760px]:p-s5!`}>
         <p className="auth-kicker mb-s2">Ex libris · Editing</p>
-        <H id="edit-title" className="mb-s3 font-serif text-title-sm">
+        <h2 id="edit-title" className="mb-s3 font-serif text-title-sm">
           Edit book
-        </H>
+        </h2>
         <span id={titleId} className="sr-only">
           {book.title}
         </span>

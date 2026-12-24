@@ -37,7 +37,7 @@ El registro se muestra con las portadas. Cada libro aparece con su tapa en una g
 
 1. **Registrarse / iniciar sesión.** Email y contraseña.
 2. **Ver el registro.** Las portadas en filas justificadas, las más recientes primero, con botones − y + para achicarlas o agrandarlas (cada navegador recuerda su tamaño). Filtros por estado y formato.
-3. **Agregar un libro.** Desde el registro se abre en una ventana flotante sobre él (como el detalle de un libro); con una carga directa de `/library/new` es una página completa.
+3. **Agregar un libro.** Se abre siempre en una ventana flotante sobre la biblioteca (como el detalle de un libro), también con una carga directa, un refresco o una pestaña nueva de `/library/new`: no hay páginas completas. Cerrar la ventana deja en `/library`.
    1. Escribís un título o un ISBN.
    2. Babel muestra las ediciones que encuentra en Open Library, con sus portadas.
    3. Elegís una, ajustás título o autores si hace falta, elegís estado y formato, y guardás.

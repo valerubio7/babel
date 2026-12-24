@@ -19,7 +19,8 @@ const page = async (path: string) => {
 /** Post the rendered form the way a browser without JS does: its hidden `$ACTION_*` inputs plus the fields. */
 const post = async (path: string, fields: [string, string][]) => {
   const { html } = await page(path);
-  const form = html.slice(html.lastIndexOf("<form", html.indexOf('id="edit-title"')));
+  const start = html.lastIndexOf("<form", html.indexOf('id="edit-title"'));
+  const form = html.slice(start, html.indexOf("</form>", start)); // only this form: the library's sign-out form comes after the window
   const body = new FormData();
   for (const m of form.matchAll(/<input type="hidden" name="(\$ACTION[^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], (m[2] ?? "").replaceAll("&quot;", '"'));
   for (const [k, v] of fields) body.append(k, v);
@@ -54,14 +55,18 @@ test("signed out → redirected to /sign-in", async () => {
   expect(new URL(res.headers.get("location")!, BASE).pathname).toBe("/sign-in");
 });
 
-test("no query: header, back link, title and a GET search form", async () => {
+test("no query: the library with the Add book window: title and the search form", async () => {
   const { res, html } = await page("/library/new");
   expect(res.status).toBe(200);
   expect(html).toContain("Add a book");
-  expect(html).toContain("← Your library");
-  expect(html).toContain("Sign out");
+  expect(html).not.toContain("← Your library");
+  expect(html).not.toContain("data-book-page");
+  expect(html).toContain('role="dialog"');
+  expect(html).toContain(">Add book</p>");
+  expect(html).toContain('id="library-root"');
+  expect(html).toContain("All books"); // the library behind the window
   expect(html).toContain("Search by title or ISBN");
-  expect(html).toMatch(/<form[^>]*method="get"[^>]*action="\/library\/new"|<form[^>]*action="\/library\/new"[^>]*method="get"/);
+  expect(html).toMatch(/<form[^>]*action="\/library\/new"/);
   expect(html).toContain('name="q"');
   expect(html).not.toContain("Edit and save");
 });
@@ -157,7 +162,7 @@ test("manual: the required cover input sits inside the drop zone, before the for
   expect(html).toContain("Add it manually");
 });
 
-test("a client navigation to /library/new from /library opens the add form inside the dialog window; a direct load stays the full page", async () => {
+test("a client navigation to /library/new from /library opens the add form inside the dialog window; a direct load is the same window over the library", async () => {
   // What the router asks for on a soft navigation: an RSC request that says where it comes from, so the @modal interception applies.
   // BookModal is a client component: its payload carries its props (the dialog's name and top bar) around the server-rendered form.
   const soft = async (path: string) => {
@@ -174,7 +179,11 @@ test("a client navigation to /library/new from /library opens the add form insid
   expect(picked).toContain('"titleId":"edit-title","label":"Add book"');
   expect(picked).toContain("\"coverId\":1002"); // the AddBookForm client component with the picked edition
   const { html } = await page("/library/new");
-  expect(html).not.toContain('role="dialog"');
-  expect(html).toContain("data-book-page");
-  expect(html).toContain("← Your library");
+  expect(html).toContain('role="dialog"');
+  expect(html).toContain("All books");
+  expect(html).not.toContain("data-book-page");
+  expect(html).not.toContain("← Your library");
+  const pickedPage = (await page("/library/new?q=Rayuela&pick=1002")).html;
+  expect(pickedPage).toContain('role="dialog"');
+  expect(pickedPage).toContain("All books");
 });

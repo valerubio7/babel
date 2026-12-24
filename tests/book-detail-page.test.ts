@@ -65,14 +65,13 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-test("direct load of an own book: the full page with cover, title, authors, status, format and registered date", async () => {
+test("direct load of an own book: the library with the book window open over it: cover, title, authors, status, format and registered date", async () => {
   const { res, html } = await page(`/library/${rayuela}`);
   expect(res.status).toBe(200);
   expect(html).toContain("Rayuela");
   expect(html).toContain("Julio Cortázar &amp; Gregory Rabassa");
   expect(html).toContain("Ex libris");
-  expect(html).toContain("← Your library");
-  expect(html).toContain("Sign out"); // the full page keeps the app header
+  expectLibraryWithWindow(html, "Book detail");
   expect(pressed(html)).toEqual(["reading"]);
   expect(html).toMatch(/Format[\s\S]*Physical/);
   expect(html).toMatch(/Registered[\s\S]*<time datetime="\d{4}-\d{2}-\d{2}">[A-Z][a-z]{2} \d{1,2}, \d{4}<\/time>/i);
@@ -80,7 +79,35 @@ test("direct load of an own book: the full page with cover, title, authors, stat
   expect(html).toContain("Edit");
   expect(html).not.toContain("Delete book"); // Delete lives only inside Edit
   expect(html).not.toContain("?delete=1");
-  expect(html).not.toContain('role="dialog"'); // the dialog is only the intercepted window
+});
+
+/** S6: no full pages. A direct load is the library (grid, filters) with the floating window over it, and none of the old page's markers. */
+const expectLibraryWithWindow = (html: string, label: string) => {
+  expect(html).toContain("All books"); // the library behind
+  expect(html).toContain('id="library-root"');
+  expect(html).toContain('aria-label="Rayuela,');
+  expect(html).toContain('role="dialog"');
+  expect(html).toContain(`>${label}</p>`);
+  expect(html).not.toContain("data-book-page");
+  expect(html).not.toContain("← Your library");
+  // One library per document: pages of /library, /library/<id> and /library/new render none of their own, or a hidden copy of the previous page would keep a second one.
+  expect(html.match(/id="library-root"/g)).toHaveLength(1);
+  expect(html.match(/id="status-all"/g)).toHaveLength(1);
+};
+
+test("direct load of ?edit=1, ?delete=1 and the edition search also open the window over the library", async () => {
+  const edit = (await page(`/library/${rayuela}?edit=1`)).html;
+  expectLibraryWithWindow(edit, "Book detail");
+  expect(edit).toContain("Save changes");
+  const del = (await page(`/library/${rayuela}?delete=1`)).html;
+  expectLibraryWithWindow(del, "Book detail");
+  expect(del).toContain('role="alertdialog"');
+  const search = (await page(`/library/${rayuela}?edit=1&q=Rayuela`)).html;
+  expectLibraryWithWindow(search, "Book detail");
+  expect(search).toContain("2 editions for “Rayuela”");
+  const picked = (await page(`/library/${rayuela}?edit=1&coverId=1002`)).html;
+  expectLibraryWithWindow(picked, "Book detail");
+  expect(picked).toContain("https://covers.openlibrary.org/b/id/1002-M.jpg");
 });
 
 test("the edit view offers Delete book, linking to the confirmation", async () => {
@@ -218,6 +245,10 @@ test("the modal slot does not break /library and /library/new", async () => {
   const add = await page("/library/new");
   expect(add.res.status).toBe(200);
   expect(add.html).toContain("Add a book");
+  expect(add.html).toContain('role="dialog"'); // the window, over the library
+  expect(add.html).toContain("All books");
+  expect(add.html.match(/id="library-root"/g)).toHaveLength(1);
+  expect(lib.html.match(/id="library-root"/g)).toHaveLength(1);
   expect((await page("/library/new?q=Rayuela")).html).toContain('href="/library/new?q=Rayuela&amp;pick=1002"');
 });
 

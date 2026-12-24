@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
-import { createBook, type CreateBookState } from "../actions";
+import type { CreateBookState } from "../actions";
+import { addBook } from "./detail-actions";
 import type { EditionCandidate } from "@/lib/openlibrary";
 import { AuthorInput } from "./AuthorInput";
 import { DropZone } from "./DropZone";
@@ -62,7 +63,7 @@ export function AddBookForm({
   /** The user's existing author names, for the suggestions. */
   authorNames?: string[];
 }) {
-  const [state, formAction, pending] = useActionState<CreateBookState, FormData>(createBook, {});
+  const [state, formAction, pending] = useActionState<CreateBookState, FormData>(addBook, {});
   const hydrated = useSyncExternalStore(noop, () => true, () => false); // add/remove only exist with JS
   const v = state.values;
   const e = state.errors ?? {};

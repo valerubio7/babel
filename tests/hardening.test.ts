@@ -35,7 +35,8 @@ type Field = [string, string | File];
 /** Post the rendered form like a browser without JS: its hidden `$ACTION_*` inputs plus the fields. */
 const post = async (path: string, fields: Field[], cookie = ada.cookie) => {
   const { html } = await page(path, cookie);
-  const form = html.slice(html.lastIndexOf("<form", html.indexOf('id="edit-title"')));
+  const start = html.lastIndexOf("<form", html.indexOf('id="edit-title"'));
+  const form = html.slice(start, html.indexOf("</form>", start)); // only this form: the library's sign-out form comes after the window
   const body = new FormData();
   for (const m of form.matchAll(/<input type="hidden" name="(\$ACTION[^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], (m[2] ?? "").replaceAll("&quot;", '"'));
   for (const [k, v] of fields) body.append(k, v);
@@ -293,7 +294,7 @@ test("limiter: 20 parallel first-ever saves by a fresh user give no 5xx, exactly
   for (let round = 0; round < 5; round++) { // the race is timing-dependent: several fresh users
     const user = await fresh();
     const { html: form } = await page(MANUAL, user.cookie); // render once, then fire all posts at the same instant
-    const actionFields = [...form.slice(form.lastIndexOf("<form", form.indexOf('id="edit-title"'))).matchAll(/<input type="hidden" name="(\$ACTION[^"]*)"(?: value="([^"]*)")?/g)];
+    const actionFields = [...form.slice(form.lastIndexOf("<form", form.indexOf('id="edit-title"')), form.indexOf("</form>", form.indexOf('id="edit-title"'))).matchAll(/<input type="hidden" name="(\$ACTION[^"]*)"(?: value="([^"]*)")?/g)];
     const results = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {
         const body = new FormData();
