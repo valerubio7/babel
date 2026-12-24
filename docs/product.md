@@ -42,7 +42,7 @@ El registro se muestra con las portadas. Cada libro aparece con su tapa en una g
    2. Babel muestra las ediciones que encuentra en Open Library, con sus portadas.
    3. Elegís una, ajustás título o autores si hace falta, elegís estado y formato, y guardás.
    4. Si ninguna edición coincide, o la portada no es la correcta, cargás la imagen desde tu disco.
-4. **Abrir un libro.** Ves la portada en grande, con título, autores, estado, formato y fecha de registro. Cambiás el estado con un clic. Editás o borrás.
+4. **Abrir un libro.** Ves la portada en grande, con título, autores, estado, formato y fecha de registro. Cambiás el estado con un clic. Editás; el borrado está solo dentro de la edición.
 
 ## Fuera de alcance (por ahora)
 

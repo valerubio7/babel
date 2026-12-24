@@ -224,6 +224,14 @@ export function BookEditForm({
             {pending ? "Saving…" : "Save changes"}
           </button>
         </div>
+        <div className="mt-s5 flex border-t border-line pt-s4">
+          <Link href={`${cancelHref}?delete=1`} prefetch={false} className="btn-quiet">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="flex-none">
+              <path d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4 4.5l.6 8.4a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9l.6-8.4M6.7 7v4M9.3 7v4" />
+            </svg>
+            Delete book
+          </Link>
+        </div>
       </section>
     </form>
   );

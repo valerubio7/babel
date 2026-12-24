@@ -23,7 +23,7 @@ const ICON = { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke
 /**
  * The book detail, one component for the full page (direct load, `modal={false}`) and for the floating window (`modal`): the cover plate and the bookplate.
  * The view is chosen by the URL, so every state is a plain link or form and works without JavaScript:
- * `?edit=1` the edit form (`&q=` the edition search, `&coverId=` a picked edition), `?delete=1` the confirmation over the detail.
+ * `?edit=1` the edit form (`&q=` the edition search, `&coverId=` a picked edition), `?delete=1` the confirmation over the detail (its trigger, "Delete book", is only in the edit view).
  * The heading is `h1` on the page and `h2` in the window, always with `titleId`, which names the dialog.
  */
 export function BookDetail({
@@ -162,19 +162,13 @@ export function BookDetail({
               <time dateTime={book.createdAt.toISOString().slice(0, 10)}>{fmtDate(book.createdAt)}</time>
             </Fact>
           </dl>
-          <div className="mt-s3 flex flex-wrap items-center justify-between gap-s4 border-t border-muted pt-s5 max-[760px]:[&>a:first-child]:flex-1">
+          <div className="mt-s3 flex flex-wrap items-center gap-s4 border-t border-muted pt-s5 max-[760px]:[&>a:first-child]:flex-1">
             <Link href={`${base}?edit=1`} prefetch={false} className="btn-ghost gap-s2">
               <svg {...ICON}>
                 <path d="M3 13l.7-3.2L11 2.5a1.4 1.4 0 0 1 2 0l.5.5a1.4 1.4 0 0 1 0 2L6.2 12.3z" />
                 <path d="M9.6 4l2.4 2.4" />
               </svg>
               Edit
-            </Link>
-            <Link href={`${base}?delete=1`} prefetch={false} className="btn-quiet">
-              <svg {...ICON}>
-                <path d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4 4.5l.6 8.4a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9l.6-8.4M6.7 7v4M9.3 7v4" />
-              </svg>
-              Delete book
             </Link>
           </div>
         </article>
