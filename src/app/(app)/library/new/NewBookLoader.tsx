@@ -61,7 +61,7 @@ export async function NewBookLoader({ searchParams, modal }: { searchParams: Pro
   const searching = !manual && !picked;
 
   const card = (
-    <div className={modal ? undefined : "rounded-band border border-line bg-surface p-s7 max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0"}>
+    <div className={modal ? undefined : "rounded-band border border-line bg-surface p-s6 max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0"}>
       {manual && (
         <section aria-label="Add a book manually">
           <AddBookForm initialTitle={isIsbn ? "" : (q ?? "").trim()} backHref={backHref} submissionToken={submissionToken} />
