@@ -21,6 +21,8 @@ export const FORMATS = [
 
 export const GHOST = "btn-ghost px-s4";
 export const REMOVE = "min-h-11 cursor-pointer px-s2 font-sans text-meta text-muted color-fade underline underline-offset-4 hover:text-accent-on-ink";
+/** Form field: the shared `field-input` at the 44px touch minimum (the auth fields keep their 52px). */
+export const INPUT = "field-input min-h-11!";
 export const SEG = "inline-flex flex-wrap gap-s1 rounded-control bg-band p-s1 max-[760px]:flex";
 export const CHIP =
   "inline-flex min-h-11 cursor-pointer items-center gap-s2 rounded-control px-s4 font-sans text-meta text-muted color-fade hover:text-ink " +
@@ -91,58 +93,11 @@ export function AddBookForm({
     </>
   );
 
-  return (
-    <form
-      action={formAction}
-      noValidate
-      aria-label={candidate ? "Edit and save" : "Add the book manually"}
-      onReset={() => {
-        setOwnUrl(null); // React resets the form after an action: the file input is empty again
-        setOwnName(null);
-      }}
-      className="min-w-0"
-    >
-      {candidate ? (
-        <div className="grid grid-cols-[160px_1fr] items-end gap-s6 border-b border-line pb-s6 max-[760px]:grid-cols-[96px_1fr] max-[760px]:gap-s4 max-[760px]:pb-s5">
-          <span className={PREVIEW}>
-            {/* Plain img: a remote or blob preview. Decorative: the heading carries the name. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={previewSrc} width={160} height={240} alt="" loading="eager" decoding="async" className="block h-full w-full object-cover" />
-          </span>
-          <div className="min-w-0">
-            <p className="auth-kicker mb-s3">Your edition</p>
-            <h1 id="edit-title" className="font-serif text-title-sm max-[760px]:text-section-sm">
-              {candidate.title || "Add this edition"}
-            </h1>
-            {note && <p className="mt-s2 font-sans text-meta text-ink">{note}</p>}
-            {candidate.authors.length > 0 && <p className="mt-s2 font-sans text-meta text-muted">{candidate.authors.join(", ")}</p>}
-            {changeHref && (
-              <Link href={changeHref} prefetch={false} className="auth-link">
-                ← Change edition
-              </Link>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div>
-          {backHref && (
-            <Link href={backHref} prefetch={false} className="inline-flex min-h-11 items-center font-sans text-meta text-muted color-fade hover:text-ink">
-              ← Back to search
-            </Link>
-          )}
-          <h1 id="edit-title" className="font-serif text-title-sm">
-            Add it manually
-          </h1>
-          <p className="mt-s2 text-body text-muted">Add your own cover and fill in the rest.</p>
-          <div className="mt-s5">
-            <DropZone preview={ownUrl} fileName={ownName} hint={UPLOAD_HINT} required describedBy={coverDescribedBy} invalid={coverErrors.length > 0} onChange={onFile} />
-            {coverNotes}
-          </div>
-        </div>
-      )}
-
+  // Everything after the header: error, hidden inputs, fields and the Save row. Same DOM order in both layouts.
+  const body = (
+    <>
       {state.error && (
-        <p role="alert" className="alert mt-s6">
+        <p role="alert" className="alert mt-s4">
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false" className="mt-0.5 flex-none">
             <path d="M9 1.5 17 16H1z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
             <path d="M9 7v4.2M9 13.2v.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -153,7 +108,7 @@ export function AddBookForm({
       <input type="hidden" name="submissionToken" value={v?.submissionToken || submissionToken} />
       {candidate && <input type="hidden" name="coverId" value={v?.coverId ?? candidate.coverId} />}
 
-      <div className="mt-s6 grid grid-cols-2 gap-x-s6 gap-y-s5 max-[760px]:grid-cols-1">
+      <div className="mt-s4 grid grid-cols-2 gap-x-s6 gap-y-s4 max-[760px]:grid-cols-1">
         <div className="min-w-0">
           <label htmlFor="title" className="field-label">
             Title
@@ -165,7 +120,7 @@ export function AddBookForm({
             defaultValue={v?.title ?? candidate?.title ?? initialTitle}
             aria-invalid={e.title ? true : undefined}
             aria-describedby={e.title ? "title-error" : undefined}
-            className="field-input"
+            className={INPUT}
           />
           <FieldError id="title-error" messages={e.title} />
         </div>
@@ -181,7 +136,7 @@ export function AddBookForm({
                   aria-label={`Author ${i + 1}`}
                   value={row.value}
                   onChange={(ev) => setRows(rows.map((r) => (r.id === row.id ? { ...r, value: ev.target.value } : r)))}
-                  className="field-input"
+                  className={INPUT}
                 />
                 {hydrated && rows.length > 1 && (
                   <button type="button" onClick={() => setRows(rows.filter((r) => r.id !== row.id))} aria-label={`Remove author ${i + 1}`} className={REMOVE}>
@@ -234,10 +189,34 @@ export function AddBookForm({
         </fieldset>
       </div>
 
-      <div className="mt-s6 flex items-center justify-between gap-s4 border-t border-line pt-s5 max-[760px]:flex-col-reverse max-[760px]:items-stretch">
-        {candidate ? (
+      <div className="mt-s5 flex items-center justify-end border-t border-line pt-s4 max-[760px]:flex-col max-[760px]:items-stretch">
+        <button type="submit" disabled={pending} className="btn-primary disabled:cursor-default disabled:opacity-60">
+          {pending ? "Saving…" : "Save book"}
+        </button>
+      </div>
+    </>
+  );
+
+  return (
+    <form
+      action={formAction}
+      noValidate
+      aria-label={candidate ? "Edit and save" : "Add the book manually"}
+      onReset={() => {
+        setOwnUrl(null); // React resets the form after an action: the file input is empty again
+        setOwnName(null);
+      }}
+      className="min-w-0"
+    >
+      {candidate ? (
+        <div className="grid grid-cols-[180px_1fr] items-start gap-x-s6 gap-y-s4 max-[760px]:grid-cols-1">
           <div className="min-w-0">
-            <label className="btn-ghost max-[760px]:w-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent-on-ink">
+            <span className={`${PREVIEW} max-[760px]:w-24`}>
+              {/* Plain img: a remote or blob preview. Decorative: the heading carries the name. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={previewSrc} width={160} height={240} alt="" loading="eager" decoding="async" className="block h-full w-full object-cover" />
+            </span>
+            <label className="btn-ghost mt-s3 whitespace-normal! px-s3! py-s2! text-center leading-snug! has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-accent-on-ink">
               Use my own image instead
               <input
                 id="cover"
@@ -255,13 +234,39 @@ export function AddBookForm({
             </p>
             {coverNotes}
           </div>
-        ) : (
-          <span />
-        )}
-        <button type="submit" disabled={pending} className="btn-primary disabled:cursor-default disabled:opacity-60">
-          {pending ? "Saving…" : "Save book"}
-        </button>
-      </div>
+          <div className="min-w-0">
+            <p className="auth-kicker mb-s2">Your edition</p>
+            <h1 id="edit-title" className="font-serif text-title-sm max-[760px]:text-section-sm">
+              {candidate.title || "Add this edition"}
+            </h1>
+            {note && <p className="mt-s1 font-sans text-meta text-ink">{note}</p>}
+            {candidate.authors.length > 0 && <p className="mt-s1 font-sans text-meta text-muted">{candidate.authors.join(", ")}</p>}
+            {changeHref && (
+              <Link href={changeHref} prefetch={false} className="auth-link py-s2!">
+                ← Change edition
+              </Link>
+            )}
+            {body}
+          </div>
+        </div>
+      ) : (
+        <>
+          {backHref && (
+            <Link href={backHref} prefetch={false} className="inline-flex min-h-11 items-center font-sans text-meta text-muted color-fade hover:text-ink">
+              ← Back to search
+            </Link>
+          )}
+          <h1 id="edit-title" className="font-serif text-title-sm">
+            Add it manually
+          </h1>
+          <p className="mt-s1 text-body text-muted">Add your own cover and fill in the rest.</p>
+          <div className="mt-s4">
+            <DropZone preview={ownUrl} fileName={ownName} hint={UPLOAD_HINT} required describedBy={coverDescribedBy} invalid={coverErrors.length > 0} onChange={onFile} />
+            {coverNotes}
+          </div>
+          {body}
+        </>
+      )}
     </form>
   );
 }

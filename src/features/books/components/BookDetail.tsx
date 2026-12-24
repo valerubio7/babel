@@ -119,8 +119,8 @@ export function BookDetail({
         pickedPreview={pickedCoverId ? coverPreviewUrl(pickedCoverId) : null}
         cancelHref={base}
         searchHref={`${base}?${new URLSearchParams({ edit: "1", q: book.title })}`}
-        className={`${SPREAD} ${gap}`}
-        platePad={platePad}
+        className={modal ? "grid grid-cols-[320px_1fr] items-start gap-s5 max-[760px]:grid-cols-1" : `${SPREAD} ${gap}`}
+        platePad={modal ? "px-s4 pb-s4 pt-s5" : "px-s6 pb-s4 pt-s5"}
         modal={modal}
       />
     );
