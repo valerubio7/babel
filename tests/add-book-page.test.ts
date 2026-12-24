@@ -156,3 +156,25 @@ test("manual: the required cover input sits inside the drop zone, before the for
   expect(html.indexOf('id="title"')).toBeGreaterThan(zone);
   expect(html).toContain("Add it manually");
 });
+
+test("a client navigation to /library/new from /library opens the add form inside the dialog window; a direct load stays the full page", async () => {
+  // What the router asks for on a soft navigation: an RSC request that says where it comes from, so the @modal interception applies.
+  // BookModal is a client component: its payload carries its props (the dialog's name and top bar) around the server-rendered form.
+  const soft = async (path: string) => {
+    const res = await fetch(BASE + path, { headers: { cookie, rsc: "1", "next-url": "/library" } });
+    return (await res.text()).replaceAll("<!-- -->", "");
+  };
+  const win = await soft("/library/new");
+  expect(win).toContain('"titleId":"add-title","label":"Add book","locked":false');
+  expect(win).toContain('"id":"add-title"');
+  expect(win).toContain("Add a book");
+  expect(win).not.toContain("Your library");
+  expect(win).not.toContain('"Reload"');
+  const picked = await soft("/library/new?q=Rayuela&pick=1002");
+  expect(picked).toContain('"titleId":"edit-title","label":"Add book"');
+  expect(picked).toContain("\"coverId\":1002"); // the AddBookForm client component with the picked edition
+  const { html } = await page("/library/new");
+  expect(html).not.toContain('role="dialog"');
+  expect(html).toContain("data-book-page");
+  expect(html).toContain("← Your library");
+});

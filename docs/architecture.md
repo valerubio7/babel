@@ -90,7 +90,7 @@ Por qué copiamos las portadas en vez de linkear las de Open Library: su API de 
 
 ## Búsqueda
 
-La página `/library/new` (Server Component) llama a `searchEditions` con el término de `?q=` de un formulario GET, así que la búsqueda funciona sin JavaScript y exige sesión como el resto de `(app)`. `searchEditions` consulta `search.json` de Open Library con `fields=title,author_name,cover_i` y `limit=20`, y normaliza los resultados. Si el texto son 10 o 13 dígitos (con guiones o espacios; el ISBN-10 puede terminar en `X`) busca por `isbn`; si no, por `q`. El texto se recorta y debe tener entre 1 y 200 caracteres. Timeout de 8 s; un error, una respuesta no 2xx o una respuesta mal formada lanzan `OpenLibraryError`, que la página muestra como "Search is unavailable right now".
+La página `/library/new` (Server Component; `NewBookLoader`) se muestra completa en una carga directa o un refresco, y como ventana flotante (`BookModal`, la misma del detalle, por la ruta interceptora `@modal/(.)new`) al abrirla desde la biblioteca; en la ventana la búsqueda usa `next/form` para no salir de ella, y tras guardar la redirección a `/library` la cierra. Llama a `searchEditions` con el término de `?q=` de un formulario GET, así que la búsqueda funciona sin JavaScript y exige sesión como el resto de `(app)`. `searchEditions` consulta `search.json` de Open Library con `fields=title,author_name,cover_i` y `limit=20`, y normaliza los resultados. Si el texto son 10 o 13 dígitos (con guiones o espacios; el ISBN-10 puede terminar en `X`) busca por `isbn`; si no, por `q`. El texto se recorta y debe tener entre 1 y 200 caracteres. Timeout de 8 s; un error, una respuesta no 2xx o una respuesta mal formada lanzan `OpenLibraryError`, que la página muestra como "Search is unavailable right now".
 
 ```ts
 type EditionCandidate = {
@@ -133,7 +133,9 @@ src/
     (auth)/sign-in/page.tsx
     (auth)/sign-up/page.tsx
     (app)/library/page.tsx        # la grilla
-    (app)/library/new/page.tsx    # búsqueda + carga desde el disco
+    (app)/library/new/page.tsx    # página completa: búsqueda + carga desde el disco
+    (app)/library/new/NewBookLoader.tsx  # el contenido, compartido por la página y la ventana
+    (app)/library/@modal/(.)new/page.tsx # la misma pantalla como ventana flotante sobre /library
     (app)/library/[bookId]/page.tsx
     api/auth/[...all]/route.ts    # handler de Better Auth
     covers/[...path]/route.ts     # sirve portadas desde COVERS_DIR
