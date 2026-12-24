@@ -8,7 +8,7 @@ Nace de una necesidad personal y se despliega en internet para que cualquiera a 
 
 ## Cómo se ve
 
-El registro se muestra con las portadas. Cada libro aparece con su tapa en una grilla masonry, donde cada tarjeta conserva la proporción real de la tapa. Es la forma de presentar el registro, no el producto en sí: lo que importa es que el registro esté completo, sea rápido de llevar y sea tuyo.
+El registro se muestra con las portadas. Cada libro aparece con su tapa en una grilla de filas justificadas, donde cada tarjeta conserva la proporción real de la tapa y los libros se leen en orden de fecha, de izquierda a derecha. Es la forma de presentar el registro, no el producto en sí: lo que importa es que el registro esté completo, sea rápido de llevar y sea tuyo.
 
 ## Principios
 
@@ -36,7 +36,7 @@ El registro se muestra con las portadas. Cada libro aparece con su tapa en una g
 ## Flujos principales (MVP)
 
 1. **Registrarse / iniciar sesión.** Email y contraseña.
-2. **Ver el registro.** Las portadas en una grilla masonry, las más recientes primero. Filtros por estado y formato.
+2. **Ver el registro.** Las portadas en filas justificadas, las más recientes primero. Filtros por estado y formato.
 3. **Agregar un libro.**
    1. Escribís un título o un ISBN.
    2. Babel muestra las ediciones que encuentra en Open Library, con sus portadas.
