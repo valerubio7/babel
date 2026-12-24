@@ -62,6 +62,8 @@ Una columna `authors text[]` en `book` sería el modelo más chico, y se evaluó
 
 Los autores pertenecen a un usuario (`author.user_id`) y nunca se comparten entre registros. El error de tipeo de una persona nunca aparece en los datos de otra.
 
+**Sugerencias de autores.** Los formularios de alta y de edición reciben los nombres de autor del usuario (`listAuthorNames(userId)` en `queries.ts`: solo sus filas de `author`, ordenadas por nombre; el dueño sale de la sesión en el loader de la página, `NewBookLoader` / `BookDetailLoader`) como prop `authorNames`; no hay ruta de API. El cálculo corre en el cliente con `suggestAuthors(query, names, limit = 5)` (`suggest-authors.ts`, función pura y testeada). Reglas: se normaliza sin tildes ni mayúsculas y con espacios colapsados (igual que la búsqueda de `filters.ts`); cada palabra escrita debe encajar con alguna palabra del nombre (prefijo, contenida o con un error de tipeo: distancia de edición 1, o 2 desde 8 letras, solo para palabras de 4 o más letras); un nombre que ya existe tal cual (normalizado) no sugiere nada y el texto vacío tampoco. Orden: primero los nombres que empiezan con el texto, luego menor costo (prefijo < dentro de la palabra < typo), luego el nombre más corto y por último el orden alfabético. `AuthorInput` es el combobox ARIA de cada fila; sin JavaScript sigue siendo un input de texto.
+
 ### Decisión: las dimensiones de la portada viven en la base de datos
 
 La grilla tiene que ubicar cada tarjeta **antes** de que cargue su imagen. Si no, el layout salta a medida que llegan las imágenes. Guardar `cover_width` y `cover_height` permite que el servidor mande la proporción exacta en el primer HTML.

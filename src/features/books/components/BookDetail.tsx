@@ -35,6 +35,7 @@ export function BookDetail({
   deleting,
   search,
   pickedCoverId,
+  authorNames,
 }: {
   book: Book;
   titleId: string;
@@ -43,6 +44,7 @@ export function BookDetail({
   deleting: boolean;
   search: EditionSearch | null;
   pickedCoverId: number | null;
+  authorNames: string[];
 }) {
   const H = modal ? "h2" : "h1";
   const base = `/library/${book.id}`;
@@ -122,6 +124,7 @@ export function BookDetail({
         className={modal ? "grid grid-cols-[320px_1fr] items-start gap-s5 max-[760px]:grid-cols-1" : `${SPREAD} ${gap}`}
         platePad={modal ? "px-s4 pb-s4 pt-s5" : "px-s6 pb-s4 pt-s5"}
         modal={modal}
+        authorNames={authorNames}
       />
     );
   }

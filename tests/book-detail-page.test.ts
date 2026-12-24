@@ -220,3 +220,15 @@ test("the modal slot does not break /library and /library/new", async () => {
   expect(add.html).toContain("Add a book");
   expect((await page("/library/new?q=Rayuela")).html).toContain('href="/library/new?q=Rayuela&amp;pick=1002"');
 });
+
+test("the author suggestions a form receives are only the signed-in user's own authors", async () => {
+  const diana = await addBook(ada.cookie, "Árbol de Diana", ["Alejandra Pizarnik"], "pending", "physical");
+  for (const path of ["/library/new?manual=1", `/library/${diana}?edit=1`]) {
+    const mine = (await page(path)).html;
+    expect(mine).toContain("Alejandra Pizarnik");
+    expect(mine).not.toContain("Juan Rulfo"); // Bob's author
+  }
+  const theirs = (await page("/library/new?manual=1", bob.cookie)).html;
+  expect(theirs).toContain("Juan Rulfo");
+  expect(theirs).not.toContain("Pizarnik");
+});

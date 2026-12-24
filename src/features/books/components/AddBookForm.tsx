@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { createBook, type CreateBookState } from "../actions";
 import type { EditionCandidate } from "@/lib/openlibrary";
+import { AuthorInput } from "./AuthorInput";
 import { DropZone } from "./DropZone";
 import { PREVIEW } from "./EditionCard";
 import { StatusIcon } from "./StatusIcon";
@@ -50,6 +51,7 @@ export function AddBookForm({
   backHref,
   submissionToken,
   note,
+  authorNames = [],
 }: {
   candidate?: EditionCandidate;
   initialTitle?: string;
@@ -57,6 +59,8 @@ export function AddBookForm({
   backHref?: string;
   submissionToken: string;
   note?: string;
+  /** The user's existing author names, for the suggestions. */
+  authorNames?: string[];
 }) {
   const [state, formAction, pending] = useActionState<CreateBookState, FormData>(createBook, {});
   const hydrated = useSyncExternalStore(noop, () => true, () => false); // add/remove only exist with JS
@@ -130,14 +134,7 @@ export function AddBookForm({
           <div className="flex flex-col gap-s2">
             {rows.map((row, i) => (
               <div key={row.id} className="flex gap-s2">
-                <input
-                  name="author"
-                  type="text"
-                  aria-label={`Author ${i + 1}`}
-                  value={row.value}
-                  onChange={(ev) => setRows(rows.map((r) => (r.id === row.id ? { ...r, value: ev.target.value } : r)))}
-                  className={INPUT}
-                />
+                <AuthorInput label={`Author ${i + 1}`} value={row.value} onChange={(value) => setRows(rows.map((r) => (r.id === row.id ? { ...r, value } : r)))} names={authorNames} />
                 {hydrated && rows.length > 1 && (
                   <button type="button" onClick={() => setRows(rows.filter((r) => r.id !== row.id))} aria-label={`Remove author ${i + 1}`} className={REMOVE}>
                     Remove

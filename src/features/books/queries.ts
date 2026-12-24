@@ -66,3 +66,9 @@ export async function getBook(userId: string, bookId: string) {
     .orderBy(asc(bookAuthor.position));
   return fold(rows)[0] ?? null;
 }
+
+/** The user's author names, A–Z, for the suggestions in the add/edit forms. `userId` comes from requireSession() at the call site, never from input. */
+export async function listAuthorNames(userId: string) {
+  const rows = await db.select({ name: author.name }).from(author).where(eq(author.userId, userId)).orderBy(asc(author.name));
+  return rows.map((r) => r.name);
+}

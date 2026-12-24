@@ -6,6 +6,7 @@ import { saveBook } from "./detail-actions";
 import type { getBook } from "../queries";
 import { FieldError, FORMATS, GHOST, INPUT, MAX_UPLOAD_BYTES, REMOVE, STATUSES, UPLOAD_HINT } from "./AddBookForm";
 import { BOOKPLATE, COVER, PILL_RADIO, PILL_TRACK, PLATE_EDIT } from "./detail-classes";
+import { AuthorInput } from "./AuthorInput";
 import { StatusIcon } from "./StatusIcon";
 
 const noop = () => () => {};
@@ -26,6 +27,7 @@ export function BookEditForm({
   className,
   platePad,
   modal,
+  authorNames,
 }: {
   book: Book;
   titleId: string;
@@ -36,6 +38,7 @@ export function BookEditForm({
   className: string;
   platePad: string;
   modal: boolean;
+  authorNames: string[];
 }) {
   const [state, formAction, pending] = useActionState(saveBook, {});
   const v = state.values;
@@ -157,14 +160,7 @@ export function BookEditForm({
             <div className="flex flex-col gap-s2">
               {rows.map((row, i) => (
                 <div key={row.id} className="flex gap-s2">
-                  <input
-                    name="author"
-                    type="text"
-                    aria-label={`Author ${i + 1}`}
-                    value={row.value}
-                    onChange={(ev) => setRows(rows.map((r) => (r.id === row.id ? { ...r, value: ev.target.value } : r)))}
-                    className={INPUT}
-                  />
+                  <AuthorInput label={`Author ${i + 1}`} value={row.value} onChange={(value) => setRows(rows.map((r) => (r.id === row.id ? { ...r, value } : r)))} names={authorNames} />
                   {hydrated && rows.length > 1 && (
                     <button type="button" onClick={() => setRows(rows.filter((r) => r.id !== row.id))} aria-label={`Remove author ${i + 1}`} className={REMOVE}>
                       Remove
