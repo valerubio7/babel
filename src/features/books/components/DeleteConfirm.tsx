@@ -10,10 +10,10 @@ import { COVER } from "./detail-classes";
 type Book = NonNullable<Awaited<ReturnType<typeof getBook>>>;
 
 /**
- * The delete confirmation, layered over the window or page (not a second full-screen scrim). A form posting `deleteBook`, which redirects to /library;
+ * The delete confirmation, layered over the window (not a second full-screen scrim). A form posting `deleteBook`, which redirects to /library;
  * "Cancel" is a link back to the detail, and Esc does the same with JavaScript. Without JavaScript the layer is what `?delete=1` renders.
  */
-export function DeleteConfirm({ book, cancelHref, modal }: { book: Book; cancelHref: string; modal: boolean }) {
+export function DeleteConfirm({ book, cancelHref }: { book: Book; cancelHref: string }) {
   const [state, formAction, pending] = useActionState(removeBook, {});
   const router = useRouter();
   const cancel = useRef<HTMLAnchorElement>(null);
@@ -29,7 +29,7 @@ export function DeleteConfirm({ book, cancelHref, modal }: { book: Book; cancelH
     return () => document.removeEventListener("keydown", onKey, true);
   }, [router, cancelHref]);
   return (
-    <div className={`animate-fade-in absolute inset-0 z-10 flex justify-center bg-surface/85 p-s5 ${modal ? "items-center" : "items-start pt-[18vh]"}`}>
+    <div className={`animate-fade-in absolute inset-0 z-10 flex justify-center bg-surface/85 p-s5 items-center`}>
       <form
         action={formAction}
         role="alertdialog"

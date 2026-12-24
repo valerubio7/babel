@@ -1,14 +1,21 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useBookFlight } from "./use-book-flight";
 
 /** id of the library behind the window (see the library layout). */
 export const BACKGROUND_ID = "library-root";
 
+type NavigationApi = { currentEntry: { index: number } | null; entries(): { url: string | null }[] };
+const navigationApi = () => (window as { navigation?: NavigationApi }).navigation;
 /** Position of the current history entry (Navigation API), or undefined where the browser lacks it. */
-const entryIndex = () => (window as { navigation?: { currentEntry: { index: number } | null } }).navigation?.currentEntry?.index;
+const entryIndex = () => navigationApi()?.currentEntry?.index;
+/** Is the entry at `index` the library itself? A window opened by a click has it just before; a fresh tab has nothing there, and a shared link may have any page. */
+const isLibraryEntry = (index: number) => {
+  const url = navigationApi()?.entries()[index]?.url;
+  return !!url && new URL(url).pathname === "/library";
+};
 
 /**
  * The floating window over the still-mounted library (a book, or the add form; `label` is the top bar text). A dialog named by its title; focus starts on Close and goes back to the card that opened it;
@@ -24,19 +31,16 @@ export function BookModal({ titleId, label = "Book detail", locked, children }: 
   const opened = useRef<number>(undefined); // Navigation API index of the window's first entry
 
   // Leaving goes back to the library entry the window was opened from, past every entry it pushed since (edit, search, a saved edit's redirect).
-  // The Navigation API knows the position; without it, one step back, or /library when there is no history to go back to.
+  // The Navigation API knows the position and whether that entry is the library; if it is not (a fresh tab or a refresh, a shared link), go to /library.
+  // Without the API: one step back, or /library when there is no history to go back to.
   const leave = () => {
     const index = entryIndex();
-    if (index !== undefined && opened.current !== undefined) window.history.go(opened.current - 1 - index);
-    else if (window.history.length > 1) router.back();
+    if (index !== undefined && opened.current !== undefined) {
+      if (isLibraryEntry(opened.current - 1)) window.history.go(opened.current - 1 - index);
+      else router.push("/library");
+    } else if (window.history.length > 1) router.back();
     else router.push("/library");
   };
-
-  // The window's interception also catches soft navigations made from the full page (Edit, Cancel, a saved edit's redirect), which keep that page
-  // as it was and open this window over it. There is no library to float over: load the URL as a document, which renders the page itself.
-  useLayoutEffect(() => {
-    if (document.querySelector("[data-book-page]")) window.location.reload();
-  }, []);
 
   useBookFlight(); // the clicked book flies in and back out; declared before the focus effect so it reads the card while it still has focus
 

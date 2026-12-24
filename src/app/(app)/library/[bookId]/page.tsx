@@ -1,9 +1,6 @@
-import { BookDetailLoader } from "./BookDetailLoader";
+import LibraryPage from "../page";
 
-export const instant = false; // per-request session and search params
+export const instant = false; // per-request session
 
-/** The full page of a book: a direct load, a reload or a shared link. From the library the same URL opens as a window (`../@modal/(.)[bookId]`). */
-export default async function BookPage({ params, searchParams }: PageProps<"/library/[bookId]">) {
-  const { bookId } = await params;
-  return <BookDetailLoader bookId={bookId} searchParams={searchParams} modal={false} />;
-}
+/** No full page for a book: the layout renders the library (this page renders nothing of its own), and `../@modal/[bookId]` opens the window over it (a click from the library gets `../@modal/(.)[bookId]`). */
+export default LibraryPage;

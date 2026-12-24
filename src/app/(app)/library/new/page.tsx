@@ -1,8 +1,6 @@
-import { NewBookLoader } from "./NewBookLoader";
+import LibraryPage from "../page";
 
-export const instant = false; // per-request session and search params
+export const instant = false; // per-request session
 
-/** The full page: a direct load, a reload or a shared link. From the library the same URL opens as a window (`../@modal/(.)new`). */
-export default function NewBookPage({ searchParams }: PageProps<"/library/new">) {
-  return <NewBookLoader searchParams={searchParams} modal={false} />;
-}
+/** No full page for Add book: the layout renders the library (this page renders nothing of its own), and `../@modal/new` opens the window over it (a click from the library gets `../@modal/(.)new`). */
+export default LibraryPage;

@@ -22,15 +22,14 @@ const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day
 const ICON = { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, focusable: false, className: "flex-none" } as const;
 
 /**
- * The book detail, one component for the full page (direct load, `modal={false}`) and for the floating window (`modal`): the cover plate and the bookplate.
+ * The book detail, the floating window's content (also on a direct load, which opens the window over the library): the cover plate and the bookplate.
  * The view is chosen by the URL, so every state is a plain link or form and works without JavaScript:
  * `?edit=1` the edit form (`&q=` the edition search, `&coverId=` a picked edition), `?delete=1` the confirmation over the detail (its trigger, "Delete book", is only in the edit view).
- * The heading is `h1` on the page and `h2` in the window, always with `titleId`, which names the dialog.
+ * The heading is an `h2` with `titleId`, which names the dialog.
  */
 export function BookDetail({
   book,
   titleId,
-  modal,
   edit,
   deleting,
   search,
@@ -39,18 +38,13 @@ export function BookDetail({
 }: {
   book: Book;
   titleId: string;
-  modal: boolean;
   edit: boolean;
   deleting: boolean;
   search: EditionSearch | null;
   pickedCoverId: number | null;
   authorNames: string[];
 }) {
-  const H = modal ? "h2" : "h1";
   const base = `/library/${book.id}`;
-  const gap = modal ? "gap-s6" : "gap-s7 max-[760px]:gap-s5";
-  const platePad = modal ? "px-s6 pb-s5 pt-s6" : "px-s8 pb-s6 pt-s7";
-  const coverMax = modal ? "max-w-[300px]" : "max-w-[400px]";
 
   if (edit && search) {
     // "Choose another edition": a GET search (client navigation with JavaScript, a plain form without) and rows that link back with the picked cover.
@@ -62,7 +56,7 @@ export function BookDetail({
         <span id={titleId} className="sr-only">
           {book.title}
         </span>
-        <H className="mt-s2 font-serif text-title-sm">Choose another edition</H>
+        <h2 className="mt-s2 font-serif text-title-sm">Choose another edition</h2>
         <Form action={base} role="search" className="mt-s5">
           <input type="hidden" name="edit" value="1" />
           <label htmlFor="edition-q" className="field-label">
@@ -121,9 +115,6 @@ export function BookDetail({
         pickedPreview={pickedCoverId ? coverPreviewUrl(pickedCoverId) : null}
         cancelHref={base}
         searchHref={`${base}?${new URLSearchParams({ edit: "1", q: book.title })}`}
-        className={modal ? "grid grid-cols-[320px_1fr] items-start gap-s5 max-[760px]:grid-cols-1" : `${SPREAD} ${gap}`}
-        platePad={modal ? "px-s4 pb-s4 pt-s5" : "px-s6 pb-s4 pt-s5"}
-        modal={modal}
         authorNames={authorNames}
       />
     );
@@ -131,10 +122,10 @@ export function BookDetail({
 
   return (
     <>
-      <div inert={deleting} className={`${SPREAD} ${gap}`}>
-        <div className={`${PLATE_VIEW} ${platePad}`}>
+      <div inert={deleting} className={`${SPREAD} gap-s6`}>
+        <div className={`${PLATE_VIEW} px-s6 pb-s5 pt-s6`}>
           <div className="flex w-full justify-center">
-            <span {...(modal ? { [FLIGHT_TARGET]: "" } : {})} className={`${COVER} ${coverMax} max-[760px]:max-w-[220px]`}>
+            <span {...{ [FLIGHT_TARGET]: "" }} className={`${COVER} max-w-[300px] max-[760px]:max-w-[220px]`}>
               {/* Plain img: covers are already optimized WebP served by our own route. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={book.coverUrl} width={book.coverWidth} height={book.coverHeight} alt={`Cover of ${book.title}`} className="block h-auto w-full" />
@@ -150,9 +141,9 @@ export function BookDetail({
 
         <article className={BOOKPLATE}>
           <p className="auth-kicker mb-s4">Ex libris</p>
-          <H id={titleId} className="font-serif text-title max-[760px]:text-title-sm [overflow-wrap:anywhere]">
+          <h2 id={titleId} className="font-serif text-title max-[760px]:text-title-sm [overflow-wrap:anywhere]">
             {book.title}
-          </H>
+          </h2>
           {book.authors.length > 0 && <p className="mt-s3 font-serif text-hero italic text-muted">{authorLine(book.authors)}</p>}
           <div aria-hidden="true" className="mt-s5 mb-s2 flex items-center gap-s3 text-meta text-muted before:h-px before:flex-1 before:bg-muted before:content-[''] after:h-px after:flex-1 after:bg-muted after:content-['']">
             ◆
@@ -177,7 +168,7 @@ export function BookDetail({
           </div>
         </article>
       </div>
-      {deleting && <DeleteConfirm book={book} cancelHref={base} modal={modal} />}
+      {deleting && <DeleteConfirm book={book} cancelHref={base} />}
     </>
   );
 }

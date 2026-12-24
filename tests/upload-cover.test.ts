@@ -31,7 +31,8 @@ type Field = [string, string | File];
 /** Post the rendered form like a browser without JS: its hidden `$ACTION_*` inputs plus the fields. */
 const post = async (path: string, fields: Field[], cookie = ada.cookie, formCookie = ada.cookie) => {
   const { html } = await page(path, formCookie);
-  const form = html.slice(html.lastIndexOf("<form", html.indexOf('id="edit-title"')));
+  const start = html.lastIndexOf("<form", html.indexOf('id="edit-title"'));
+  const form = html.slice(start, html.indexOf("</form>", start)); // only this form: the library's sign-out form comes after the window
   const body = new FormData();
   for (const m of form.matchAll(/<input type="hidden" name="(\$ACTION[^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], (m[2] ?? "").replaceAll("&quot;", '"'));
   for (const [k, v] of fields) body.append(k, v);

@@ -22,11 +22,6 @@ test("the public home shows the Babel lockup with its accessible name", async ()
   expect(html).toMatch(LOCKUP);
 });
 
-test("the add-book header shows the Babel lockup, linking to /library", async () => {
-  const html = await (await fetch(BASE + "/library/new", { headers: { cookie } })).text();
-  expect(html).toMatch(/<a[^>]*href="\/library"[^>]*>\s*<svg[^>]*aria-label="Babel"/);
-});
-
 test("the library sidebar shows the Babel seal and name on its fold toggle", async () => {
   const html = await (await fetch(BASE + "/library", { headers: { cookie } })).text();
   const toggle = html.match(/<button[^>]*aria-controls="side-nav"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? "";

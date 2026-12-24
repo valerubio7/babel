@@ -1,6 +1,6 @@
 import { signOut } from "./actions";
 
-/** Sign-out form shared by the library top bar and AppHeader. */
+/** Sign-out form of the library top bar. */
 export function SignOut({ className }: { className?: string }) {
   return (
     <form action={signOut} className={className}>

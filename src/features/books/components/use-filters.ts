@@ -11,8 +11,9 @@ import { toQuery, parseFilters, type Filters } from "../filters";
 export function useFilters() {
   const live = parseFilters(useSearchParams());
   // The book window keeps the library mounted behind it while the URL is /library/<id>: hold the filters it had, instead of reading that URL's (empty or unrelated) query.
+  // Loaded straight onto that URL (a refresh, a new tab) there were none: start from the defaults, since `?q=` there is the window's own search.
   const onLibrary = usePathname() === "/library";
-  const [kept, setKept] = useState(live);
+  const [kept, setKept] = useState(onLibrary ? live : parseFilters(new URLSearchParams()));
   if (onLibrary && toQuery(live) !== toQuery(kept)) setKept(live);
   const filters = onLibrary ? live : kept;
   const update = (next: Partial<Filters>, mode: "push" | "replace" = "push") => {

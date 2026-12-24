@@ -92,7 +92,7 @@ Por qué copiamos las portadas en vez de linkear las de Open Library: su API de 
 
 ## Búsqueda
 
-La página `/library/new` (Server Component; `NewBookLoader`) se muestra completa en una carga directa o un refresco, y como ventana flotante (`BookModal`, la misma del detalle, por la ruta interceptora `@modal/(.)new`) al abrirla desde la biblioteca; en la ventana la búsqueda usa `next/form` para no salir de ella, y tras guardar la redirección a `/library` la cierra. Llama a `searchEditions` con el término de `?q=` de un formulario GET, así que la búsqueda funciona sin JavaScript y exige sesión como el resto de `(app)`. `searchEditions` consulta `search.json` de Open Library con `fields=title,author_name,cover_i` y `limit=20`, y normaliza los resultados. Si el texto son 10 o 13 dígitos (con guiones o espacios; el ISBN-10 puede terminar en `X`) busca por `isbn`; si no, por `q`. El texto se recorta y debe tener entre 1 y 200 caracteres. Timeout de 8 s; un error, una respuesta no 2xx o una respuesta mal formada lanzan `OpenLibraryError`, que la página muestra como "Search is unavailable right now".
+No hay página completa para agregar un libro: `/library/new` es siempre una ventana flotante (`BookModal`, la misma del detalle; Server Component `NewBookLoader`) sobre la biblioteca. Desde la biblioteca la abre la ruta interceptora `@modal/(.)new` (la biblioteca sigue montada); en una carga directa, un refresco o una pestaña nueva, la biblioteca (la misma de `/library`) la renderiza el layout de `/library`, que persiste entre `/library`, `/library/<id>` y `/library/new` (una sola instancia: si cada página la renderizara, la ruta anterior oculta por Activity dejaría una segunda copia con ids duplicados), y la ruta no interceptora `@modal/new` abre la misma ventana encima. Las acciones de libros refrescan los datos del layout con `revalidatePath("/library", "layout")` (`detail-actions.ts`). En la ventana la búsqueda usa `next/form` para no salir de ella, y tras guardar la redirección a `/library` la cierra. Llama a `searchEditions` con el término de `?q=` de un formulario GET, así que la búsqueda funciona sin JavaScript y exige sesión como el resto de `(app)`. `searchEditions` consulta `search.json` de Open Library con `fields=title,author_name,cover_i` y `limit=20`, y normaliza los resultados. Si el texto son 10 o 13 dígitos (con guiones o espacios; el ISBN-10 puede terminar en `X`) busca por `isbn`; si no, por `q`. El texto se recorta y debe tener entre 1 y 200 caracteres. Timeout de 8 s; un error, una respuesta no 2xx o una respuesta mal formada lanzan `OpenLibraryError`, que la página muestra como "Search is unavailable right now".
 
 **Vuelo del libro (ventana del detalle).** Al abrir un libro desde la grilla, `BookModal` llama a `use-book-flight.ts`: un clon del libro 3D de la tarjeta (el `.book-stage`, dentro de un `.book-flyer` fijo del tamaño de su hueco) vuela con WAAPI (solo `transform` y `opacity`, técnica FLIP con `flipTransform` de `features/books/flip.ts`) hasta la portada del detalle (`data-flight-cover`) mientras gira de la pose 3D a frente; la tarjeta queda oculta mientras el libro está fuera, y la ventana solo aparece con un fundido alrededor. Cerrar (Close, Esc, scrim o atrás del navegador: todos desmontan la ventana) lo hace volver al hueco; un estado de módulo asegura un solo vuelo (cerrar durante la apertura parte de donde está el libro). Sin tarjeta de origen, sin portada en la vista (edición, carga directa, "Add book"), con la portada fuera de la vista de la ventana o con `prefers-reduced-motion`, no hay vuelo y queda la animación de la ventana de siempre. No se usó la View Transitions API: no encaja con la navegación de la ruta interceptora ni con el cierre por desmontaje.
 
@@ -136,11 +136,15 @@ src/
   app/
     (auth)/sign-in/page.tsx
     (auth)/sign-up/page.tsx
-    (app)/library/page.tsx        # la grilla
-    (app)/library/new/page.tsx    # página completa: búsqueda + carga desde el disco
-    (app)/library/new/NewBookLoader.tsx  # el contenido, compartido por la página y la ventana
-    (app)/library/@modal/(.)new/page.tsx # la misma pantalla como ventana flotante sobre /library
-    (app)/library/[bookId]/page.tsx
+    (app)/library/layout.tsx      # la biblioteca (una sola instancia) + el slot @modal
+    (app)/library/page.tsx        # no renderiza nada: solo comprueba la sesión
+    (app)/library/new/page.tsx    # igual que page.tsx: no hay página completa
+    (app)/library/new/NewBookLoader.tsx  # el contenido de la ventana: búsqueda + carga desde el disco
+    (app)/library/@modal/new/page.tsx    # la ventana sobre la biblioteca en una carga directa
+    (app)/library/@modal/(.)new/page.tsx # la misma ventana al abrirla desde la biblioteca
+    (app)/library/[bookId]/page.tsx       # igual que page.tsx: no hay página completa
+    (app)/library/@modal/[bookId]/page.tsx    # la ventana del libro en una carga directa
+    (app)/library/@modal/(.)[bookId]/page.tsx # la misma ventana al abrirla desde la biblioteca
     api/auth/[...all]/route.ts    # handler de Better Auth
     covers/[...path]/route.ts     # sirve portadas desde COVERS_DIR
   db/
