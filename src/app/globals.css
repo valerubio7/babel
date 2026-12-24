@@ -53,6 +53,9 @@
   --radius-band: 2px;
   --radius-cover: 2px 3px 3px 2px;
 
+  --color-page-edge: #cdc4b0;
+  --color-page-edge-shade: #a39a86;
+
   --shadow-cover-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   --shadow-cover-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 14px 24px -14px rgba(0, 0, 0, 0.8);
 
@@ -208,4 +211,105 @@ h3 {
 
 @utility alert {
   @apply flex items-start gap-s3 rounded-control border border-l-4 border-ink border-l-accent-on-ink bg-accent-on-ink/10 px-s4 py-s3 font-sans text-[15px]/[1.4] font-semibold text-ink;
+}
+
+/* 3D library cover (design/book-look/03-3d.html). Depth and perspective are fractions of the card width (cqw),
+   so they follow the zoom and row height. The turn leans at most ~0.3 * depth (about 5% of the width) past the slot, inside the 17px gap. */
+.book-card {
+  container-type: inline-size;
+}
+.book-stage {
+  --d: 16cqw;
+  position: relative;
+  display: block;
+  perspective: 530cqw;
+  perspective-origin: 50% -25%;
+}
+.book-3d {
+  position: relative;
+  display: block;
+  transform-style: preserve-3d;
+  transform: rotateX(-6deg) rotateY(18deg);
+}
+.book-card:hover .book-3d,
+.book-card:focus-visible .book-3d {
+  transform: translateY(-4px) rotateX(0deg) rotateY(0deg);
+}
+.book-front {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-band);
+}
+.book-front::before,
+.book-front::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+/* Hinge groove near the spine edge, then a soft edge shade and a top highlight. */
+.book-front::before {
+  inset: 0 auto 0 5%;
+  width: 5px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.25) 0, rgba(0, 0, 0, 0.65) 1px, rgba(0, 0, 0, 0.65) 2.5px, rgba(255, 255, 255, 0.2) 2.5px, rgba(255, 255, 255, 0.2) 3.5px, rgba(255, 255, 255, 0) 5px);
+}
+.book-front::after {
+  inset: 0;
+  box-shadow: var(--shadow-cover-edge);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0, rgba(0, 0, 0, 0) 5%, rgba(255, 255, 255, 0.05) 5.5%, rgba(255, 255, 255, 0) 9%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0, rgba(255, 255, 255, 0) 2px);
+}
+.book-face {
+  position: absolute;
+  display: block;
+  backface-visibility: hidden;
+}
+.book-spine {
+  top: 0;
+  left: 0;
+  width: var(--d);
+  height: 100%;
+  transform-origin: left center;
+  transform: translateZ(calc(var(--d) * -1)) rotateY(-90deg);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0.4)),
+    linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
+    var(--cover) left top / auto 100% no-repeat var(--color-band);
+}
+/* Page block (top face; the right and bottom faces never show in either pose): paper lines between two 2px boards. */
+.book-top {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--d);
+  background:
+    linear-gradient(var(--color-band), var(--color-band)) top / 100% 2px no-repeat,
+    linear-gradient(var(--color-band), var(--color-band)) bottom / 100% 2px no-repeat,
+    linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)),
+    repeating-linear-gradient(180deg, var(--color-page-edge) 0 1px, var(--color-page-edge-shade) 1px 2px);
+  transform-origin: top center;
+  transform: translateZ(calc(var(--d) * -1)) rotateX(90deg);
+}
+/* Floor shadow under the book (a soft ellipse; it lightens with the lift). */
+.book-floor {
+  position: absolute;
+  right: -6%;
+  bottom: -8px;
+  left: 4%;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0) 70%);
+  filter: blur(3px);
+  transition: opacity var(--duration-hover) var(--ease-hover);
+}
+.book-card:hover .book-floor,
+.book-card:focus-visible .book-floor {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-floor {
+    transition: none;
+  }
 }
