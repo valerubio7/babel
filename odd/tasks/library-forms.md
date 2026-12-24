@@ -7,8 +7,9 @@ Four requests from one user message about the book detail and the add/edit forms
 - **S1 — Delete only in Edit.** "y la opcion de delete book debe estar solo dentro de Edit". The "Delete book" action leaves the book detail view and appears only inside the edit view.
 - **S2 — Author suggestions.** "al poner los autores si ya existe o el nombre es similar deberia sugerirtelo". While typing an author (add and edit forms), the user's existing authors that match or are similar to the text are suggested, and picking one fills the field with the existing name.
 - **S3 — Less scroll in forms.** "trata de reducir el scroll en los formularios, es incomodo". The add and edit forms need less scrolling at common desktop sizes.
-- **S4 — Floating Add book.** "el agregar libro tambien me gustaria q fuese flotante". Opening "Add book" from the library shows the form in a floating window over the library, like the book detail; the full page `/library/new` keeps working on direct load.
+- **S4 — Floating Add book.** "el agregar libro tambien me gustaria q fuese flotante". Opening "Add book" from the library shows the form in a floating window over the library, like the book detail. (The earlier added clause "the full page `/library/new` keeps working on direct load" was not requested; superseded by S6.)
 - **S5 — Book flies to the detail.** "m gusta la opcion 1 de animacion" — option 1 of `design/detail-motion/` (`01-flight.html`, "Book flies"): opening a book from the grid, the clicked 3D book turns face-front while it travels and scales from its grid slot to the cover position in the detail window, with the scrim and window appearing around it; closing reverses it (the cover flies back into its slot and turns back to the 3D pose). Reduced motion: no movement.
+- **S6 — No full pages.** "muy mal, se supone q habiamos eliminado las paginas completas". There are no full pages for a book or for Add book: a direct load, refresh or new tab of `/library/<id>` (including `?edit=1` and `?delete=1`) or `/library/new` shows the library with the floating window open over it, exactly like a client navigation; closing leaves the library at `/library`.
 
 ## Tasks
 
@@ -16,6 +17,7 @@ Four requests from one user message about the book detail and the add/edit forms
 - [x] T2 — S4 — floating Add book window — worker — commit: 07ffc6a
 - [x] T3 — S3 — compact add/edit form layout — worker — commit: d275017
 - [x] T4 — S2 — author suggestions in add/edit — worker — commit: e8632df
+- [ ] T6 — S6 — no full pages: direct loads open the window over the library — worker — commit: —
 - [x] T5 — S5 — book flies to the detail window — worker — commit: fcb18a6
 
 ## Log
@@ -29,3 +31,4 @@ Four requests from one user message about the book detail and the add/edit forms
 - **L7** (T5 evidence): commit fcb18a6; FLIP flyer + WAAPI (no View Transitions: closing unmounts the window); full suite 270 pass; headless Chromium on the production build checked open/close/Esc/back/scrim/close-during-open/reduced motion. Safari/Firefox untested.
 - **L8** (T3 evidence): commit d275017; overflow before→after at 1440×900: add window 20→0, edit window 138→0, pages 54–171→0; at 1366×768: add window 152→0, edit window 270→55, pages 186–303→93–122; full suite 270 pass.
 - **L9** (T4 evidence): commit e8632df; suggestAuthors (accent/case folding, any word, prefix/contains, typo distance 1 for 4+ letters and 2 from 8, exact name → none, max 5) with 7 RED→GREEN tests; owner-scoped listAuthorNames; full suite 278 pass; combobox checked in headless Chromium incl. keyboard pick. Feature complete.
+- **L10** (user, verbatim): "muy mal, se supone q habiamos eliminado las paginas completas". No earlier record of removing them (book-detail L8 kept the full page on direct load); the S4 clause keeping `/library/new` as a full page was added by the parent without a request. → S6/T6.
