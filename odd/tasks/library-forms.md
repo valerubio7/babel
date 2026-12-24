@@ -8,6 +8,7 @@ Four requests from one user message about the book detail and the add/edit forms
 - **S2 — Author suggestions.** "al poner los autores si ya existe o el nombre es similar deberia sugerirtelo". While typing an author (add and edit forms), the user's existing authors that match or are similar to the text are suggested, and picking one fills the field with the existing name.
 - **S3 — Less scroll in forms.** "trata de reducir el scroll en los formularios, es incomodo". The add and edit forms need less scrolling at common desktop sizes.
 - **S4 — Floating Add book.** "el agregar libro tambien me gustaria q fuese flotante". Opening "Add book" from the library shows the form in a floating window over the library, like the book detail; the full page `/library/new` keeps working on direct load.
+- **S5 — Book flies to the detail.** "m gusta la opcion 1 de animacion" — option 1 of `design/detail-motion/` (`01-flight.html`, "Book flies"): opening a book from the grid, the clicked 3D book turns face-front while it travels and scales from its grid slot to the cover position in the detail window, with the scrim and window appearing around it; closing reverses it (the cover flies back into its slot and turns back to the 3D pose). Reduced motion: no movement.
 
 ## Tasks
 
@@ -15,8 +16,12 @@ Four requests from one user message about the book detail and the add/edit forms
 - [ ] T2 — S4 — floating Add book window — worker — commit: —
 - [ ] T3 — S3 — compact add/edit form layout — worker — commit: —
 - [ ] T4 — S2 — author suggestions in add/edit — worker — commit: —
+- [ ] T5 — S5 — book flies to the detail window — worker — commit: —
 
 ## Log
 
 - **L1** (user, original request, verbatim): "y la opcion de delete book debe estar solo dentro de Edit\n\nal poner los autores si ya existe o el nombre es similar deberia sugerirtelo \n\ntrata de reducir el scroll en los formularios, es incomodo\n\nel agregar libro tambien me gustaria q fuese flotante"
 - **L2** (order): T1 → T2 → T3 → T4 run one at a time; they share BookEditForm/AddBookForm, so they are not independent writers.
+- **L3** (design): `design/detail-motion/` (git-excluded, embeds real covers) with `01-flight.html` "Book flies", `02-exit.html` "Closing animation", `03-stagger.html` "Staggered content".
+- **L4** (user, verbatim): "m gusta la opcion 1 de animacion" → S5/T5; `01-flight.html` chosen, 02 and 03 are alternatives. Order now T2 → T5 → T3 → T4 (T5 and T2 both touch the floating window).
+- **L5** (T1 evidence): PR #12, commit a59b38a; full suite 267 pass.
