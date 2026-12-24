@@ -8,6 +8,7 @@ import { SEARCH_LIMITED_HEADER } from "@/lib/rate-limit";
 import { AddBookForm } from "@/features/books/components/AddBookForm";
 import { BookModal } from "@/features/books/components/BookModal";
 import { EditionCard } from "@/features/books/components/EditionCard";
+import { listAuthorNames } from "@/features/books/queries";
 import { AppHeader } from "../AppHeader";
 
 class LimitError extends Error {}
@@ -20,7 +21,8 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
  * and the layout around it (app header and back link, or the dialog).
  */
 export async function NewBookLoader({ searchParams, modal }: { searchParams: Promise<Record<string, string | string[] | undefined>>; modal: boolean }) {
-  await requireSession(); // layouts don't re-render on client navigation
+  const session = await requireSession(); // layouts don't re-render on client navigation
+  const authorNames = await listAuthorNames(session.user.id);
   const params = await searchParams;
   const q = first(params.q);
   const pick = first(params.pick);
@@ -64,13 +66,13 @@ export async function NewBookLoader({ searchParams, modal }: { searchParams: Pro
     <div className={modal ? undefined : "rounded-band border border-line bg-surface p-s6 max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0"}>
       {manual && (
         <section aria-label="Add a book manually">
-          <AddBookForm initialTitle={isIsbn ? "" : (q ?? "").trim()} backHref={backHref} submissionToken={submissionToken} />
+          <AddBookForm initialTitle={isIsbn ? "" : (q ?? "").trim()} backHref={backHref} submissionToken={submissionToken} authorNames={authorNames} />
         </section>
       )}
 
       {!manual && picked && (
         <section aria-label="Selected edition">
-          <AddBookForm key={picked.coverId} candidate={picked} changeHref={changeHref} submissionToken={submissionToken} note={reloadFailed ? RELOAD_NOTE : undefined} />
+          <AddBookForm key={picked.coverId} candidate={picked} changeHref={changeHref} submissionToken={submissionToken} authorNames={authorNames} note={reloadFailed ? RELOAD_NOTE : undefined} />
         </section>
       )}
 

@@ -6,7 +6,7 @@ import { isCoverId, OpenLibraryError, QueryError, searchEditions, type EditionCa
 import { SEARCH_LIMITED_HEADER } from "@/lib/rate-limit";
 import { BookDetail, type EditionSearch } from "@/features/books/components/BookDetail";
 import { BookModal } from "@/features/books/components/BookModal";
-import { getBook } from "@/features/books/queries";
+import { getBook, listAuthorNames } from "@/features/books/queries";
 import { AppHeader } from "../AppHeader";
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -28,7 +28,7 @@ export async function BookDetailLoader({
   modal: boolean;
 }) {
   const session = await requireSession(); // layouts don't re-render on client navigation
-  const book = await getBook(session.user.id, bookId);
+  const [book, authorNames] = await Promise.all([getBook(session.user.id, bookId), listAuthorNames(session.user.id)]);
   if (!book) notFound();
 
   const params = await searchParams;
@@ -54,7 +54,7 @@ export async function BookDetailLoader({
     search = { q, candidates, problem };
   }
 
-  const detail = <BookDetail book={book} titleId={TITLE_ID} modal={modal} edit={edit} deleting={deleting} search={search} pickedCoverId={pickedCoverId} />;
+  const detail = <BookDetail book={book} titleId={TITLE_ID} modal={modal} edit={edit} deleting={deleting} search={search} pickedCoverId={pickedCoverId} authorNames={authorNames} />;
   if (modal) {
     return (
       <BookModal titleId={TITLE_ID} locked={deleting}>

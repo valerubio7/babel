@@ -27,7 +27,7 @@ El registro se muestra con las portadas. Cada libro aparece con su tapa en una g
 | Campo | Valores | Notas |
 | --- | --- | --- |
 | Título | texto | Obligatorio. |
-| Autores | uno o más, ordenados | "Good Omens" tiene dos autores, y el orden importa. |
+| Autores | uno o más, ordenados | "Good Omens" tiene dos autores, y el orden importa. Al escribir uno (alta y edición) se sugieren tus autores ya cargados con nombre igual o parecido (sin distinguir mayúsculas ni tildes, y con tolerancia a errores de tipeo), para no duplicar a la misma persona. |
 | Portada | imagen | Obligatoria. Se guardan ancho y alto para que la grilla conozca la proporción antes de que cargue la imagen. |
 | Estado de lectura | `pending` · `reading` · `finished` | Por defecto `pending`. |
 | Formato | `physical` · `digital` | Obligatorio. |

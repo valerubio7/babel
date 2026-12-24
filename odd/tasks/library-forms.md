@@ -15,7 +15,7 @@ Four requests from one user message about the book detail and the add/edit forms
 - [x] T1 — S1 — delete only inside Edit — worker — commit: a59b38a
 - [x] T2 — S4 — floating Add book window — worker — commit: 07ffc6a
 - [x] T3 — S3 — compact add/edit form layout — worker — commit: d275017
-- [ ] T4 — S2 — author suggestions in add/edit — worker — commit: —
+- [x] T4 — S2 — author suggestions in add/edit — worker — commit: e8632df
 - [x] T5 — S5 — book flies to the detail window — worker — commit: fcb18a6
 
 ## Log
@@ -28,3 +28,4 @@ Four requests from one user message about the book detail and the add/edit forms
 - **L6** (T2 evidence): commit 07ffc6a; full suite 268 pass; window behavior checked only through the RSC payload (no browser).
 - **L7** (T5 evidence): commit fcb18a6; FLIP flyer + WAAPI (no View Transitions: closing unmounts the window); full suite 270 pass; headless Chromium on the production build checked open/close/Esc/back/scrim/close-during-open/reduced motion. Safari/Firefox untested.
 - **L8** (T3 evidence): commit d275017; overflow before→after at 1440×900: add window 20→0, edit window 138→0, pages 54–171→0; at 1366×768: add window 152→0, edit window 270→55, pages 186–303→93–122; full suite 270 pass.
+- **L9** (T4 evidence): commit e8632df; suggestAuthors (accent/case folding, any word, prefix/contains, typo distance 1 for 4+ letters and 2 from 8, exact name → none, max 5) with 7 RED→GREEN tests; owner-scoped listAuthorNames; full suite 278 pass; combobox checked in headless Chromium incl. keyboard pick. Feature complete.
