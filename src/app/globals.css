@@ -313,3 +313,16 @@ h3 {
     transition: none;
   }
 }
+
+/* The flying copy of a library book (use-book-flight.ts): the card's stage cloned into a fixed box of the slot's size; its own container, so the cqw depth and perspective match the card's. */
+.book-flyer {
+  position: fixed;
+  z-index: 70;
+  container-type: inline-size;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.book-flyer .book-stage {
+  height: 100%;
+}

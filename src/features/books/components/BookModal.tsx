@@ -2,6 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useBookFlight } from "./use-book-flight";
 
 /** id of the library behind the window (see the library layout). */
 export const BACKGROUND_ID = "library-root";
@@ -36,6 +37,8 @@ export function BookModal({ titleId, label = "Book detail", locked, children }: 
   useLayoutEffect(() => {
     if (document.querySelector("[data-book-page]")) window.location.reload();
   }, []);
+
+  useBookFlight(); // the clicked book flies in and back out; declared before the focus effect so it reads the card while it still has focus
 
   useEffect(() => {
     opener.current = document.activeElement;

@@ -2,6 +2,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { coverPreviewUrl, type EditionCandidate } from "@/lib/openlibrary";
 import { FORMAT_LABEL, authorLine } from "../filters";
+import { FLIGHT_TARGET } from "../flip";
 import type { getBook } from "../queries";
 import { BookEditForm } from "./BookEditForm";
 import { DeleteConfirm } from "./DeleteConfirm";
@@ -130,7 +131,7 @@ export function BookDetail({
       <div inert={deleting} className={`${SPREAD} ${gap}`}>
         <div className={`${PLATE_VIEW} ${platePad}`}>
           <div className="flex w-full justify-center">
-            <span className={`${COVER} ${coverMax} max-[760px]:max-w-[220px]`}>
+            <span {...(modal ? { [FLIGHT_TARGET]: "" } : {})} className={`${COVER} ${coverMax} max-[760px]:max-w-[220px]`}>
               {/* Plain img: covers are already optimized WebP served by our own route. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={book.coverUrl} width={book.coverWidth} height={book.coverHeight} alt={`Cover of ${book.title}`} className="block h-auto w-full" />
