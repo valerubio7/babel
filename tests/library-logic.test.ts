@@ -92,22 +92,35 @@ test("authorLine and bookLabel follow 07", () => {
   expect(bookLabel({ ...BOOKS[1], authors: [] })).toBe("Left Hand. Reading, Digital. Added Dec 9, 2026.");
 });
 
-test("justifyRows: covers keep their ratio, rows fill the width in date order, the last row is not stretched", () => {
-  // 900px wide: gap 34, target cover height 400. Three squares overflow, so the row shrinks to (900 - 68) / 3.
-  const h = (900 - 68) / 3;
-  expect(justifyRows([1, 1, 1, 0.5], 900)).toEqual({
+test("justifyRows: covers keep their ratio, a full row ends where its height lands closest to the target, the last row is not stretched", () => {
+  // gap 34, target cover height 450. A third square overflows 1000px: with it the row would be 310.67px high,
+  // without it 483px; 483 is closer to 450, so the third square starts the next row (the last one, not stretched).
+  expect(justifyRows([1, 1, 1, 0.5], 1000)).toEqual({
     gap: 34,
     slots: [
-      { x: 0, width: h, row: 0 },
-      { x: 311, width: h, row: 0 },
-      { x: 623, width: h, row: 0 },
-      { x: 0, width: 200, row: 1 }, // last row stays at the target height, left-aligned
+      { x: 0, width: 483, row: 0 },
+      { x: 517, width: 483, row: 0 },
+      { x: 0, width: 450, row: 1 },
+      { x: 484, width: 225, row: 1 },
     ],
   });
+  // at 1300px, keeping the third square (410.67px) is closer to 450 than leaving it out (633px)
+  const h = (1300 - 68) / 3;
+  expect(justifyRows([1, 1, 1], 1300).slots).toEqual([
+    { x: 0, width: h, row: 0 },
+    { x: 445, width: h, row: 0 },
+    { x: 889, width: h, row: 0 },
+  ]);
+  // a cover wider than the container at the target height gets a row of its own, at the full width
+  expect(justifyRows([1, 1, 3], 1000).slots).toEqual([
+    { x: 0, width: 483, row: 0 },
+    { x: 517, width: 483, row: 0 },
+    { x: 0, width: 1000, row: 1 },
+  ]);
   // under 600px: gap 17, target 230
   expect(justifyRows([1, 1], 342)).toEqual({ gap: 17, slots: [{ x: 0, width: 162.5, row: 0 }, { x: 180, width: 162.5, row: 0 }] });
   expect(justifyRows([0.5, 0.5], 342).slots).toEqual([{ x: 0, width: 115, row: 0 }, { x: 132, width: 115, row: 0 }]);
-  expect(justifyRows([], 600)).toEqual({ gap: 34, slots: [] });
+  expect(justifyRows([], 1000)).toEqual({ gap: 34, slots: [] });
 });
 
 test("stackRows: a row is as tall as its tallest card, height drops the trailing gap", () => {
