@@ -36,7 +36,7 @@ El registro se muestra con las portadas. Cada libro aparece con su tapa en una g
 ## Flujos principales (MVP)
 
 1. **Registrarse / iniciar sesión.** Email y contraseña.
-2. **Ver el registro.** Las portadas en filas justificadas, las más recientes primero. Filtros por estado y formato.
+2. **Ver el registro.** Las portadas en filas justificadas, las más recientes primero, con botones − y + para achicarlas o agrandarlas (cada navegador recuerda su tamaño). Filtros por estado y formato.
 3. **Agregar un libro.**
    1. Escribís un título o un ISBN.
    2. Babel muestra las ediciones que encuentra en Open Library, con sus portadas.

@@ -12,7 +12,7 @@ type Item = { id: string; coverWidth: number; coverHeight: number };
  * screen reads in date order, left to right. Cover ratios come from the stored dimensions, so widths
  * are known before images load; card heights (cover + caption) are measured.
  */
-export function CoverGrid<T extends Item>({ items, renderItem }: { items: T[]; renderItem: (item: T, index: number) => ReactNode }) {
+export function CoverGrid<T extends Item>({ items, zoom, renderItem }: { items: T[]; zoom: number; renderItem: (item: T, index: number) => ReactNode }) {
   const list = useRef<HTMLUListElement>(null);
   const [width, setWidth] = useState(0);
   const [fonts, setFonts] = useState(0);
@@ -23,8 +23,10 @@ export function CoverGrid<T extends Item>({ items, renderItem }: { items: T[]; r
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const shownIds = useRef<Set<string> | null>(null);
   const key = items.map((i) => i.id).join();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the visible items; ratios never change per id.
-  const rows = useMemo(() => (width ? justifyRows(items.map((i) => i.coverWidth / i.coverHeight), width) : null), [key, width]);
+  const rows = useMemo(
+    () => (width ? justifyRows(items.map((i) => i.coverWidth / i.coverHeight), width, zoom) : null),
+    [key, width, zoom], // eslint-disable-line react-hooks/exhaustive-deps -- `key` stands for the visible items; ratios never change per id.
+  );
 
   useLayoutEffect(() => {
     const el = list.current;

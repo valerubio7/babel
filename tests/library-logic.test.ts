@@ -10,7 +10,7 @@ import {
   viewTitle,
   type LibraryBook,
 } from "../src/features/books/filters";
-import { justifyRows, stackRows } from "../src/features/books/grid-layout";
+import { DEFAULT_ZOOM, ZOOM, justifyRows, stackRows, zoomLevel } from "../src/features/books/grid-layout";
 
 const b = (id: string, title: string, authors: string[], status: LibraryBook["status"], format: LibraryBook["format"]): LibraryBook => ({
   id,
@@ -121,6 +121,23 @@ test("justifyRows: covers keep their ratio, a full row ends where its height lan
   expect(justifyRows([1, 1], 342)).toEqual({ gap: 17, slots: [{ x: 0, width: 162.5, row: 0 }, { x: 180, width: 162.5, row: 0 }] });
   expect(justifyRows([0.5, 0.5], 342).slots).toEqual([{ x: 0, width: 115, row: 0 }, { x: 132, width: 115, row: 0 }]);
   expect(justifyRows([], 1000)).toEqual({ gap: 34, slots: [] });
+});
+
+test("justifyRows: the zoom scales the target height", () => {
+  // zoom 0.5: target 225, so three squares fit in 1300px and stay unstretched as the last row
+  expect(justifyRows([1, 1, 1], 1300, 0.5).slots).toEqual([
+    { x: 0, width: 225, row: 0 },
+    { x: 259, width: 225, row: 0 },
+    { x: 518, width: 225, row: 0 },
+  ]);
+});
+
+test("zoomLevel: a stored level is used only when it is a valid index, else the default (today's size)", () => {
+  expect(ZOOM[DEFAULT_ZOOM]).toBe(1);
+  expect(zoomLevel(null)).toBe(DEFAULT_ZOOM);
+  expect(zoomLevel("0")).toBe(0);
+  expect(zoomLevel(String(ZOOM.length - 1))).toBe(ZOOM.length - 1);
+  for (const bad of ["", " ", "-1", String(ZOOM.length), "1.5", "abc"]) expect(zoomLevel(bad)).toBe(DEFAULT_ZOOM);
 });
 
 test("stackRows: a row is as tall as its tallest card, height drops the trailing gap", () => {

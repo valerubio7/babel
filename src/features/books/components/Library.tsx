@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { countBooks, filterBooks, summary, viewTitle, type LibraryBook } from "../filters";
+import { ZOOM } from "../grid-layout";
 import { BookCard } from "./BookCard";
 import { LibrarySidebar } from "./LibrarySidebar";
 import { CoverGrid } from "./CoverGrid";
 import { SearchField } from "./SearchField";
+import { useCoverZoom } from "./use-cover-zoom";
 import { useFilters } from "./use-filters";
 
 const FIRST_ROW = 6; // eager images for roughly the first row at desktop widths
 // Phone = width < 760px, the complement of Tailwind's min-[760px] (>= 760px).
 const PHONE = "(max-width: 759.98px)";
+const ZOOM_BUTTON =
+  "inline-flex size-11 cursor-pointer items-center justify-center rounded-control font-sans text-section leading-none text-muted color-fade hover:text-accent-on-ink disabled:cursor-default disabled:opacity-40 disabled:hover:text-muted";
 const watchPhone = (cb: () => void) => {
   const mq = matchMedia(PHONE);
   mq.addEventListener("change", cb);
@@ -21,6 +25,7 @@ const watchPhone = (cb: () => void) => {
 /** Full-page shell: sidebar + main column. `signOut` is the server-action form from the page. */
 export function Library({ books, signOut }: { books: LibraryBook[]; signOut: ReactNode }) {
   const [filters, update] = useFilters();
+  const [zoom, setZoom] = useCoverZoom();
   // null = nobody clicked yet: CSS picks the default (open on desktop, folded on phones) so there is no flash.
   const [open, setOpen] = useState<boolean | null>(null);
   const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => null);
@@ -70,10 +75,18 @@ export function Library({ books, signOut }: { books: LibraryBook[]; signOut: Rea
                 {summary(shown.length, books.length)}
               </p>
               <p className="ml-auto font-sans text-meta text-muted">Sorted by date added</p>
+              <div role="group" aria-label="Cover size" className="flex items-center self-center rounded-control border border-line">
+                <button type="button" aria-label="Smaller covers" disabled={zoom === 0} onClick={() => setZoom(zoom - 1)} className={ZOOM_BUTTON}>
+                  <span aria-hidden="true">−</span>
+                </button>
+                <button type="button" aria-label="Larger covers" disabled={zoom === ZOOM.length - 1} onClick={() => setZoom(zoom + 1)} className={ZOOM_BUTTON}>
+                  <span aria-hidden="true">+</span>
+                </button>
+              </div>
             </div>
             <div className="px-s8 pb-[120px] max-[760px]:px-s4 max-[760px]:pb-20">
               {shown.length > 0 ? (
-                <CoverGrid items={shown} renderItem={(b, i) => <BookCard book={b} eager={i < FIRST_ROW} />} />
+                <CoverGrid items={shown} zoom={ZOOM[zoom]} renderItem={(b, i) => <BookCard book={b} eager={i < FIRST_ROW} />} />
               ) : (
                 <div className="py-s8 text-center">
                   <p className="mb-s4 font-serif text-empty">No books match these filters.</p>
