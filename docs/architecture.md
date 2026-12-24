@@ -223,7 +223,7 @@ Guía paso a paso: [deploy.md](deploy.md). Decisiones:
 3. Grilla del registro leyendo de la base (datos de seed).
 4. Agregar libro: búsqueda en Open Library → elegir → pipeline de portadas → guardar.
 5. Agregar libro: carga de la imagen desde el disco.
-6. Detalle del libro: cambio de estado, editar, borrar.
+6. Detalle del libro: cambio de estado y editar; borrar solo desde la vista de edición.
 7. Deploy en Dokploy (Dockerfile, Postgres, volumen de portadas, backups).
 
 Cada paso es un PR revisable.

@@ -78,8 +78,15 @@ test("direct load of an own book: the full page with cover, title, authors, stat
   expect(html).toMatch(/Registered[\s\S]*<time datetime="\d{4}-\d{2}-\d{2}">[A-Z][a-z]{2} \d{1,2}, \d{4}<\/time>/i);
   expect(html).toMatch(new RegExp(`<img[^>]*src="/covers/${ada.id}/${rayuela}-[0-9a-f]{16}\\.webp"`));
   expect(html).toContain("Edit");
-  expect(html).toContain("Delete book");
+  expect(html).not.toContain("Delete book"); // Delete lives only inside Edit
+  expect(html).not.toContain("?delete=1");
   expect(html).not.toContain('role="dialog"'); // the dialog is only the intercepted window
+});
+
+test("the edit view offers Delete book, linking to the confirmation", async () => {
+  const { html } = await page(`/library/${rayuela}?edit=1`);
+  expect(html).toContain("Delete book");
+  expect(html).toContain(`href="/library/${rayuela}?delete=1"`);
 });
 
 // With cacheComponents the shell is streamed before the page runs, so notFound() answers 200 with the not-found UI and a noindex tag (Next docs, "Status codes").
