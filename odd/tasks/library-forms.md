@@ -11,7 +11,7 @@ Four requests from one user message about the book detail and the add/edit forms
 
 ## Tasks
 
-- [ ] T1 — S1 — delete only inside Edit — worker — commit: —
+- [x] T1 — S1 — delete only inside Edit — worker — commit: a59b38a
 - [ ] T2 — S4 — floating Add book window — worker — commit: —
 - [ ] T3 — S3 — compact add/edit form layout — worker — commit: —
 - [ ] T4 — S2 — author suggestions in add/edit — worker — commit: —
