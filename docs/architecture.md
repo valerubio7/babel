@@ -64,7 +64,7 @@ Los autores pertenecen a un usuario (`author.user_id`) y nunca se comparten entr
 
 ### Decisión: las dimensiones de la portada viven en la base de datos
 
-La grilla masonry tiene que ubicar cada tarjeta **antes** de que cargue su imagen. Si no, el layout salta a medida que llegan las imágenes. Guardar `cover_width` y `cover_height` permite que el servidor mande la proporción exacta en el primer HTML.
+La grilla tiene que ubicar cada tarjeta **antes** de que cargue su imagen. Si no, el layout salta a medida que llegan las imágenes. Guardar `cover_width` y `cover_height` permite que el servidor mande la proporción exacta en el primer HTML.
 
 ## Pipeline de portadas
 
@@ -117,12 +117,13 @@ La Server Action `createBook` recibe `coverId`, `title`, `status`, `format` y `s
 - **`updateBook`** (`bookId` y los campos de `createBook`, sin `submissionToken`): mismas reglas de validación y mismos mensajes. La portada es opcional: un archivo `cover` no vacío gana, si no un `coverId` de Open Library, y sin ninguno se conserva la actual. El límite de altas (10 por minuto) se cuenta **solo cuando cambia la portada**, porque es lo que descarga o decodifica. Orden: se escribe el archivo nuevo (clave única); una transacción bloquea la fila con `SELECT … FOR UPDATE` (esa lectura fija la clave vieja, así que ediciones y borrados concurrentes del mismo libro hacen cola), actualiza el libro y reemplaza sus filas de `book_author` (autores nuevos con upsert, como en el alta); recién después del commit se borra el archivo viejo. Si la base falla, o el libro ya no existe, se borra el archivo nuevo y quedan intactos la fila y el archivo viejo. Sin cambio de portada no se toca ningún archivo; con cambio, aunque los bytes sean iguales, la clave es nueva y la vieja se borra. Si el borrado del archivo viejo falla solo se registra con `errorSummary` (nunca se toca el nuevo). Al terminar redirige a `/library/<id>`. En la misma transacción se borran los autores de la persona que ya ningún libro suyo usa (también al borrar un libro), así las ediciones no hacen crecer la tabla `author` sin límite.
 - **`deleteBook`** (`bookId`): borra la fila (las filas de `book_author` caen en cascada) y, en la misma transacción, los autores de la persona que ya ningún libro suyo usa; después del commit borra el archivo de portada; si ese borrado falla solo se registra con `errorSummary`. Redirige a `/library`.
 
-## Grilla masonry
+## Grilla de filas justificadas
 
-- **Algoritmo de layout:** "primero la columna más corta", calculado en un componente cliente chico a partir de las proporciones conocidas y el ancho del contenedor. Cada tarjeta se posiciona en absoluto con `transform: translate(x, y)`.
+- **Algoritmo de layout:** filas justificadas (`src/features/books/grid-layout.ts`), calculadas en un componente cliente chico (`CoverGrid`) a partir de las proporciones conocidas y el ancho del contenedor. Los libros entran en una fila hasta que, a 280px de alto de portada (200px bajo 600px de ancho), pasarían el ancho; entonces la fila baja su alto para llenar el ancho justo. La última fila queda a 280px, alineada a la izquierda. Cada fila mide lo que su tarjeta más alta (el título ocupa una o dos líneas). Cada tarjeta se posiciona en absoluto con `transform: translate(x, y)`.
+- **El orden en pantalla es el orden por fecha**, de izquierda a derecha y de arriba abajo. Antes era masonry "primero la columna más corta", que conservaba el orden del DOM pero no el visual: un libro podía verse antes que otro más nuevo.
 - **El orden del DOM se mantiene cronológico.** Se descartó CSS `columns` porque ordena los elementos de arriba hacia abajo por columna, lo que rompe tanto el orden de lectura como el orden de tabulación del teclado.
 - **Movimiento:** cuando cambian los filtros, las tarjetas se mueven con una transición CSS de `transform`. Con `prefers-reduced-motion` saltan sin transición.
-- **SSR:** el servidor renderiza las tarjetas con su proporción en una grilla CSS simple de respaldo. Después el cliente la convierte en masonry, así que no hay pantalla en blanco antes de la hidratación.
+- **SSR:** el servidor renderiza las tarjetas con su proporción en una grilla CSS simple de respaldo. Después el cliente la convierte en filas justificadas, así que no hay pantalla en blanco antes de la hidratación.
 
 ## Estructura del proyecto
 
@@ -148,7 +149,7 @@ src/
   features/books/
     actions.ts                    # Server Actions (crear, actualizar, borrar)
     queries.ts                    # lecturas, siempre filtradas por userId
-    components/                   # Masonry, BookCard, StatusPill...
+    components/                   # CoverGrid, BookCard, StatusPill...
 drizzle/                          # migraciones SQL generadas
 ```
 

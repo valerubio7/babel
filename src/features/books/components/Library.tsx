@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { countBooks, filterBooks, summary, viewTitle, type LibraryBook } from "../filters";
 import { BookCard } from "./BookCard";
 import { LibrarySidebar } from "./LibrarySidebar";
-import { Masonry } from "./Masonry";
+import { CoverGrid } from "./CoverGrid";
 import { SearchField } from "./SearchField";
 import { useFilters } from "./use-filters";
 
@@ -73,7 +73,7 @@ export function Library({ books, signOut }: { books: LibraryBook[]; signOut: Rea
             </div>
             <div className="px-s8 pb-[120px] max-[760px]:px-s4 max-[760px]:pb-20">
               {shown.length > 0 ? (
-                <Masonry items={shown} renderItem={(b, i) => <BookCard book={b} eager={i < FIRST_ROW} />} />
+                <CoverGrid items={shown} renderItem={(b, i) => <BookCard book={b} eager={i < FIRST_ROW} />} />
               ) : (
                 <div className="py-s8 text-center">
                   <p className="mb-s4 font-serif text-empty">No books match these filters.</p>

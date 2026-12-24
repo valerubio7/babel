@@ -10,7 +10,7 @@ import {
   viewTitle,
   type LibraryBook,
 } from "../src/features/books/filters";
-import { columnsFor, placeColumns } from "../src/features/books/masonry-layout";
+import { justifyRows, stackRows } from "../src/features/books/grid-layout";
 
 const b = (id: string, title: string, authors: string[], status: LibraryBook["status"], format: LibraryBook["format"]): LibraryBook => ({
   id,
@@ -92,24 +92,26 @@ test("authorLine and bookLabel follow 07", () => {
   expect(bookLabel({ ...BOOKS[1], authors: [] })).toBe("Left Hand. Reading, Digital. Added Dec 9, 2026.");
 });
 
-test("columnsFor: min column 190, 2+ columns, gap 34 (17 under 600px)", () => {
-  expect(columnsFor(1312)).toEqual({ cols: 6, gap: 34, colWidth: (1312 - 34 * 5) / 6 });
-  expect(columnsFor(342)).toEqual({ cols: 2, gap: 17, colWidth: (342 - 17) / 2 });
-  expect(columnsFor(100).cols).toBe(2);
-  expect(columnsFor(600).gap).toBe(34);
-  expect(columnsFor(599).gap).toBe(17);
+test("justifyRows: covers keep their ratio, rows fill the width in date order, the last row is not stretched", () => {
+  // 600px wide: gap 34, target cover height 280. Three squares overflow, so the row shrinks to (600 - 68) / 3.
+  const h = (600 - 68) / 3;
+  expect(justifyRows([1, 1, 1, 0.5], 600)).toEqual({
+    gap: 34,
+    slots: [
+      { x: 0, width: h, row: 0 },
+      { x: 211, width: h, row: 0 },
+      { x: 423, width: h, row: 0 },
+      { x: 0, width: 140, row: 1 }, // last row stays at the target height, left-aligned
+    ],
+  });
+  // under 600px: gap 17, target 200
+  expect(justifyRows([1, 1], 342)).toEqual({ gap: 17, slots: [{ x: 0, width: 162.5, row: 0 }, { x: 180, width: 162.5, row: 0 }] });
+  expect(justifyRows([0.5, 0.5], 342).slots).toEqual([{ x: 0, width: 100, row: 0 }, { x: 117, width: 100, row: 0 }]);
+  expect(justifyRows([], 600)).toEqual({ gap: 34, slots: [] });
 });
 
-test("placeColumns: shortest column first, ties go to the leftmost, height drops the trailing gap", () => {
-  const out = placeColumns([100, 50, 50, 10], { cols: 2, gap: 10, colWidth: 100 });
-  expect(out.positions).toEqual([
-    { x: 0, y: 0 },
-    { x: 110, y: 0 },
-    { x: 110, y: 60 },
-    { x: 0, y: 110 }, // column 0 (110) is now shorter than column 1 (120)
-  ]);
-  expect(out.height).toBe(120); // max(130, 120) minus the trailing gap
-  expect(placeColumns([], { cols: 3, gap: 10, colWidth: 100 })).toEqual({ positions: [], height: 0 });
-  // fewer items than columns: leftmost columns first
-  expect(placeColumns([5, 5], { cols: 3, gap: 1, colWidth: 10 }).positions).toEqual([{ x: 0, y: 0 }, { x: 11, y: 0 }]);
+test("stackRows: a row is as tall as its tallest card, height drops the trailing gap", () => {
+  const slots = [{ x: 0, width: 1, row: 0 }, { x: 1, width: 1, row: 0 }, { x: 0, width: 1, row: 1 }];
+  expect(stackRows(slots, [300, 320, 250], 34)).toEqual({ ys: [0, 0, 354], height: 604 });
+  expect(stackRows([], [], 34)).toEqual({ ys: [], height: 0 });
 });
