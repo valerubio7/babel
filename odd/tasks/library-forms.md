@@ -16,7 +16,7 @@ Four requests from one user message about the book detail and the add/edit forms
 - [x] T2 — S4 — floating Add book window — worker — commit: 07ffc6a
 - [ ] T3 — S3 — compact add/edit form layout — worker — commit: —
 - [ ] T4 — S2 — author suggestions in add/edit — worker — commit: —
-- [ ] T5 — S5 — book flies to the detail window — worker — commit: —
+- [x] T5 — S5 — book flies to the detail window — worker — commit: fcb18a6
 
 ## Log
 
@@ -26,3 +26,4 @@ Four requests from one user message about the book detail and the add/edit forms
 - **L4** (user, verbatim): "m gusta la opcion 1 de animacion" → S5/T5; `01-flight.html` chosen, 02 and 03 are alternatives. Order now T2 → T5 → T3 → T4 (T5 and T2 both touch the floating window).
 - **L5** (T1 evidence): PR #12, commit a59b38a; full suite 267 pass.
 - **L6** (T2 evidence): commit 07ffc6a; full suite 268 pass; window behavior checked only through the RSC payload (no browser).
+- **L7** (T5 evidence): commit fcb18a6; FLIP flyer + WAAPI (no View Transitions: closing unmounts the window); full suite 270 pass; headless Chromium on the production build checked open/close/Esc/back/scrim/close-during-open/reduced motion. Safari/Firefox untested.
