@@ -1,6 +1,6 @@
 const GAP = 34;
 // Cover height a row aims for (230 under 600px wide); full rows shrink a little to fill the width exactly.
-const TARGET = 320;
+const TARGET = 400;
 const SMALL_TARGET = 230;
 
 export type Slot = { x: number; width: number; row: number };
