@@ -7,6 +7,8 @@ async function loadAuth(env: Record<string, string>) {
       PATH: process.env.PATH!,
       DATABASE_URL: process.env.DATABASE_URL!,
       BETTER_AUTH_SECRET: "test-secret-only-for-bun-test-0123456789",
+      GOOGLE_CLIENT_ID: "test-client-id.apps.googleusercontent.com",
+      GOOGLE_CLIENT_SECRET: "test-google-secret",
       ...env,
     },
     stdout: "pipe",
@@ -41,7 +43,22 @@ test("outside production an http BETTER_AUTH_URL is fine", async () => {
   expect(r.exitCode).toBe(0);
 });
 
-const base = { BETTER_AUTH_SECRET: "x", BETTER_AUTH_URL: "http://localhost:3000" };
+const base = {
+  BETTER_AUTH_SECRET: "x",
+  BETTER_AUTH_URL: "http://localhost:3000",
+  GOOGLE_CLIENT_ID: "id.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "google-secret",
+};
+
+test("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are required, each named in its own startup error", async () => {
+  const { readAuthConfig } = await import("../src/lib/auth-config");
+  for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"] as const) {
+    for (const value of [undefined, "", "  "]) {
+      expect(() => readAuthConfig({ ...base, [name]: value })).toThrow(`${name} is not set`);
+    }
+  }
+  expect(readAuthConfig(base).google).toEqual({ clientId: "id.apps.googleusercontent.com", clientSecret: "google-secret" });
+});
 
 test("CLIENT_IP_HEADER defaults to x-real-ip when unset or empty", async () => {
   const { readAuthConfig } = await import("../src/lib/auth-config");

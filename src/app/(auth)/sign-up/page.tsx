@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Seal } from "@/components/brand/Seal";
 import { signUp } from "../actions";
 import { AuthForm } from "../auth-form";
+import { GoogleButton } from "../google-button";
+import { OrDivider } from "../or-divider";
 
 export default function SignUpPage() {
   return (
@@ -24,6 +26,10 @@ export default function SignUpPage() {
         <p className="-mt-s1 text-body text-muted italic">Every register begins with a name on the flyleaf.</p>
         <div className="mt-s2 w-full text-left">
           <AuthForm action={signUp} withName submitLabel="Create account" labelledBy="form-title" />
+        </div>
+        <div className="flex w-full flex-col gap-s4">
+          <OrDivider />
+          <GoogleButton />
         </div>
         <p className="text-muted">
           Already have an account? <Link href="/sign-in" className="auth-link">Sign in</Link>

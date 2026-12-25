@@ -7,7 +7,7 @@ import { cache } from "react";
 import { db } from "@/db";
 import { readAuthConfig } from "./auth-config";
 
-const { secret, baseURL, clientIpHeader } = readAuthConfig();
+const { secret, baseURL, clientIpHeader, google } = readAuthConfig();
 
 /**
  * Header the client IP is read from, for the rate limit and the session record: `x-real-ip` (Traefik in front, the
@@ -24,6 +24,9 @@ export const auth = betterAuth({
   rateLimit: { storage: "database" }, // survives restarts and is shared by instances; table in auth-schema.ts
   database: drizzleAdapter(db, { provider: "pg" }),
   emailAndPassword: { enabled: true },
+  socialProviders: { google },
+  // Sign-up does not verify emails, so a Google sign-in must never join an existing account by email (pre-account takeover).
+  account: { accountLinking: { disableImplicitLinking: true } },
   plugins: [nextCookies()], // must stay the last plugin
 });
 

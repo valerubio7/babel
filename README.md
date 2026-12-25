@@ -16,7 +16,7 @@ bun run db:migrate
 bun run dev
 ```
 
-En `.env.local` van `DATABASE_URL`, `BETTER_AUTH_SECRET` (generalo con `openssl rand -base64 32`), `BETTER_AUTH_URL` (`http://localhost:3000`) y `COVERS_DIR` (`./data/covers`; la carpeta se crea sola y está en `.gitignore`). `CLIENT_IP_HEADER` es opcional (por defecto `x-real-ip`; `cf-connecting-ip` si se publica con Cloudflare Tunnel, ver [docs/deploy.md](docs/deploy.md)); cualquier otro valor impide arrancar.
+En `.env.local` van `DATABASE_URL`, `BETTER_AUTH_SECRET` (generalo con `openssl rand -base64 32`), `BETTER_AUTH_URL` (`http://localhost:3000`), `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (cliente OAuth de Google con redirect URI `http://localhost:3000/api/auth/callback/google`, ver [docs/deploy.md](docs/deploy.md) paso 3c) y `COVERS_DIR` (`./data/covers`; la carpeta se crea sola y está en `.gitignore`). `CLIENT_IP_HEADER` es opcional (por defecto `x-real-ip`; `cf-connecting-ip` si se publica con Cloudflare Tunnel, ver [docs/deploy.md](docs/deploy.md)); cualquier otro valor impide arrancar.
 
 La base local queda en `postgres://postgres:postgres@localhost:5434/babel`.
 

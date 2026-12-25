@@ -13,6 +13,8 @@ COPY . .
 RUN DATABASE_URL=postgres://build:build@localhost:5432/build \
     BETTER_AUTH_SECRET=build-only-placeholder-not-a-secret \
     BETTER_AUTH_URL=https://build.invalid \
+    GOOGLE_CLIENT_ID=build-only-placeholder \
+    GOOGLE_CLIENT_SECRET=build-only-placeholder-not-a-secret \
     bun run build
 
 FROM oven/bun:1.4.2-debian AS prod-deps

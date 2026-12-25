@@ -34,5 +34,19 @@ export function readAuthConfig(env: Record<string, string | undefined> = process
         "Other headers such as x-forwarded-for can be extended by the client, which would let anyone choose the IP the rate limit counts.",
     );
   }
-  return { secret, baseURL, clientIpHeader } as { secret: string; baseURL: string; clientIpHeader: "x-real-ip" | "cf-connecting-ip" };
+  // Google sign-in (OAuth client from Google Cloud, see docs/deploy.md): both values or the app does not start.
+  const google = { clientId: env.GOOGLE_CLIENT_ID?.trim(), clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() };
+  for (const [name, value] of [["GOOGLE_CLIENT_ID", google.clientId], ["GOOGLE_CLIENT_SECRET", google.clientSecret]]) {
+    if (!value) {
+      const where = env.NODE_ENV === "production" ? "as an environment variable of the app" : "in .env.local";
+      throw new Error(`${name} is not set. Create an OAuth client in Google Cloud (see docs/deploy.md) and set it ${where}.`);
+    }
+  }
+
+  return { secret, baseURL, clientIpHeader, google } as {
+    secret: string;
+    baseURL: string;
+    clientIpHeader: "x-real-ip" | "cf-connecting-ip";
+    google: { clientId: string; clientSecret: string };
+  };
 }
