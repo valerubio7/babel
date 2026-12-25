@@ -12,7 +12,7 @@ Branch `feat/google-sign-in`. Security-sensitive (auth): own commit, independent
 
 ## Tasks
 
-- [ ] T1 — S1-S4 — Google provider, button, no implicit linking, config, tests, docs — inline — commit: pending
+- [x] T1 — S1-S4 — Google provider, button, no implicit linking, config, tests, docs — inline — commit: 0466727
 - [ ] T2 — S1 — manual end-to-end check with real Google credentials (user creates the OAuth client) — user — evidence: pending
 
 ## Log
@@ -23,3 +23,4 @@ Branch `feat/google-sign-in`. Security-sensitive (auth): own commit, independent
 - **L4** (evidence): Better Auth 1.7.30 links implicitly by default when both emails are verified; removing `disableImplicitLinking` makes the "never linked" test fail (redirects to `/library`). First full run 283 pass / 3 fail: tests that replayed every hidden field of `/sign-in` (now two forms) and an assertion on raw HTML (Next's RSC payload holds the URL); tests fixed, app code unchanged.
 - **L5** (verify, gentle-ai-verify): S1-S4 met, no blockers. Probes: missing state cookie, forged state and replayed state all refused with `state_mismatch`. Advisory: the public `/api/auth/sign-in/social` accepts any `callbackURL` when the request has no cookie (Better Auth `origin-check`), effectively a self-redirect because the state cookie binds the flow to the requester; the app's action hard-codes both URLs. Its two suggested regression tests (mixed-case/unverified email; CSRF state) were added.
 - **L6** (verify 2, test delta): emailForm and submitForm form selection met; the mixed-case test did not guard `disableImplicitLinking` (local user unverified, refused by `requireLocalEmailVerified`). Fixed by verifying the local user; without the flag both linking tests now fail. Full suite before the fix: 288 pass, lint 0.
+- **L7** (native review): commit 0466727, lenses risk + reliability, approved and acknowledged (lineage review-1bf07a1264d94372), no findings returned.
