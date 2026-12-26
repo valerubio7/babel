@@ -6,6 +6,8 @@ import { AuthForm } from "../auth-form";
 import { GoogleButton } from "../google-button";
 import { OrDivider } from "../or-divider";
 
+export const instant = false; // per-request search params (?error= from Google)
+
 /** Message for `?error=<code>` after Google sends the user back (the code itself is never shown). */
 function googleError(code: string | string[] | undefined) {
   if (!code) return undefined;
