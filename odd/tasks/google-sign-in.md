@@ -13,7 +13,7 @@ Branch `feat/google-sign-in`. Security-sensitive (auth): own commit, independent
 ## Tasks
 
 - [x] T1 — S1-S4 — Google provider, button, no implicit linking, config, tests, docs — inline — commit: 0466727
-- [ ] T2 — S1 — manual end-to-end check with real Google credentials (user creates the OAuth client) — user — evidence: pending
+- [x] T2 — S1 — manual end-to-end check with real Google credentials (user creates the OAuth client) — user — evidence: L8 (dev log: callback → /library; account_not_linked for a password email)
 
 ## Log
 
@@ -25,3 +25,4 @@ Branch `feat/google-sign-in`. Security-sensitive (auth): own commit, independent
 - **L6** (verify 2, test delta): emailForm and submitForm form selection met; the mixed-case test did not guard `disableImplicitLinking` (local user unverified, refused by `requireLocalEmailVerified`). Fixed by verifying the local user; without the flag both linking tests now fail. Full suite before the fix: 288 pass, lint 0.
 - **L7** (native review): commit 0466727, lenses risk + reliability, approved and acknowledged (lineage review-1bf07a1264d94372), no findings returned.
 - **L8** (user, verbatim): "si me anduvo pero creo q hay cosas q siguen fallan analiza los logs del comando bun run dev o probalo vos". Real Google sign-in worked (log: callback → /library; a second Google account with an email already used by a password account got account_not_linked, as S2 requires). Dev log showed `Route "/sign-in": Next.js encountered URL data during prerendering` on every load: the page reads `searchParams` without the project's `export const instant = false`. Fixed with that line; fresh dev log 0 errors; build, lint, routes/hardening/google tests 48 pass. `/library` "uncached data" warning is pre-existing (route untouched). Local dev failed first because the user's `.env` still points DATABASE_URL at port 5433 (DB moved to 5434 in 573e0db); `.env` is blocked to the agent.
+- **L9** (delivery): PR #18 opened; native review of the full slice (bd6d05a..4de10c6) approved, one advisory (R1-001, callbackURL on the public social endpoint), not addressed.
