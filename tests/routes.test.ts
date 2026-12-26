@@ -14,9 +14,13 @@ async function get(path: string, withCookie = false) {
 const unescape = (v: string) =>
   v.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-/** Submit the real form like a browser without JS: replay its hidden action fields plus ours. */
-async function submitForm(path: string, fields: Record<string, string>, ip: string, extra: Record<string, string> = {}) {
-  const html = await (await fetch(BASE + path, { headers: extra })).text();
+/**
+ * Submit the real form like a browser without JS: replay its hidden action fields plus ours.
+ * `formIndex` picks among the page's forms that carry hidden action fields (0: the email form, 1: Continue with Google).
+ */
+async function submitForm(path: string, fields: Record<string, string>, ip: string, extra: Record<string, string> = {}, formIndex = 0) {
+  const page = await (await fetch(BASE + path, { headers: extra })).text();
+  const html = [...page.matchAll(/<form[\s\S]*?<\/form>/g)].map((m) => m[0]).filter((f) => f.includes('type="hidden"'))[formIndex] ?? "";
   const form = new FormData();
   for (const m of html.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?\/?>/g)) {
     form.set(unescape(m[1]), unescape(m[2] ?? ""));
@@ -85,6 +89,28 @@ const SESSION_COOKIE_CLEARED = /session_token=;/;
 const wrongSignIn = { email: "routes@example.com", password: "wrong-password" };
 const goodSignIn = { email: "routes@example.com", password: "correct-horse" };
 const redirectPath = (res: Response) => new URL(res.headers.get("location")!, BASE).pathname;
+
+test("Continue with Google on /sign-in and /sign-up sends the browser to Google and sets the state cookie", async () => {
+  for (const path of ["/sign-in", "/sign-up"]) {
+    expect(await (await get(path)).text()).toContain("Continue with Google");
+    const { res } = await submitForm(path, {}, uniqueIp(), {}, 1);
+    expect(res.status).toBe(303);
+    const google = new URL(res.headers.get("location")!);
+    expect(google.origin + google.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
+    expect(google.searchParams.get("client_id")).toBe("test-client-id.apps.googleusercontent.com");
+    expect(cookiesOf(res)).toMatch(/state=/);
+    expect(hasSessionCookie(res)).toBe(false);
+  }
+});
+
+test("/sign-in?error= shows the Google message without echoing the code", async () => {
+  const notLinked = await (await get("/sign-in?error=account_not_linked")).text();
+  expect(notLinked).toContain("This email already has a Babel account. Sign in with your password.");
+  const other = await (await get("/sign-in?error=state_mismatch")).text();
+  // The URL is in Next's RSC payload; what matters is the visible alert.
+  expect(other.match(/role="alert"[^>]*>([^<]*)</)?.[1]).toBe("Google sign-in did not finish. Try again.");
+  expect(await (await get("/sign-in")).text()).not.toContain('role="alert"');
+});
 
 test("sign-in form: wrong password shows the mapped message and keeps the email", async () => {
   const { res, html } = await submitForm("/sign-in", wrongSignIn, uniqueIp());

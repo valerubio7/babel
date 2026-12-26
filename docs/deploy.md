@@ -10,7 +10,7 @@ Guía paso a paso para publicar Babel en un Dokploy propio: la app como *Applica
 - **No usa `output: "standalone"`**: el contenedor también necesita `drizzle-orm` y `postgres` para migrar, y la app se prueba con `bun --bun next start`. La imagen pesa ~1,3 GB (casi todo `node_modules` y la imagen base de Bun).
 - El build no necesita secretos ni base de datos: usa valores falsos solo dentro de la etapa de build (no llegan a la imagen final).
 - Corre como usuario `bun` (no root), con `NODE_ENV=production`, `PORT=3000`, `HOSTNAME=0.0.0.0`, `COVERS_DIR=/data/covers` y `EXPOSE 3000`.
-- **Migraciones:** el comando de inicio corre `bun run db:migrate:prod` (`scripts/migrate.ts`, usa `DATABASE_URL`) y recién después `next start`. Antes de migrar valida `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` (https en producción): si falta o está mal alguna, o si la migración falla, el contenedor sale con código distinto de 0 y no arranca el servidor, con el motivo en el log. **Que la versión anterior siga sirviendo mientras tanto no es automático**: hace falta el health check y el *Update Config* del paso 3b (ver más abajo).
+- **Migraciones:** el comando de inicio corre `bun run db:migrate:prod` (`scripts/migrate.ts`, usa `DATABASE_URL`) y recién después `next start`. Antes de migrar valida `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (https en producción), `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: si falta o está mal alguna, o si la migración falla, el contenedor sale con código distinto de 0 y no arranca el servidor, con el motivo en el log. **Que la versión anterior siga sirviendo mientras tanto no es automático**: hace falta el health check y el *Update Config* del paso 3b (ver más abajo).
 - **Health check:** la imagen declara un `HEALTHCHECK` que consulta `/sign-in` desde dentro con Bun (no hay `curl` ni `wget` en la imagen).
 
 ## 1. Postgres
@@ -43,12 +43,26 @@ En **Environment** de la aplicación (son de **runtime**; no las pongas como *Bu
 DATABASE_URL=postgres://babel:<contraseña>@<host-interno-del-paso-1>:5432/babel
 BETTER_AUTH_SECRET=<salida de: openssl rand -base64 32>
 BETTER_AUTH_URL=https://babel.example.com
+GOOGLE_CLIENT_ID=<client id del paso 3c>
+GOOGLE_CLIENT_SECRET=<client secret del paso 3c>
 COVERS_DIR=/data/covers
 ```
 
 - `BETTER_AUTH_URL` **debe ser `https://...`** y coincidir con el dominio público exacto (la app rechaza `http` en producción salvo `localhost`). Es la que decide que la cookie de sesión sea `Secure` y el `Origin` que aceptan los formularios.
 - Guardá `BETTER_AUTH_SECRET` en un gestor de contraseñas: si se pierde o cambia, se invalidan todas las sesiones.
 - `COVERS_DIR=/data/covers` ya es el valor por defecto de la imagen; ponelo igual para que quede explícito.
+- `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` son obligatorias (sin ellas el contenedor no arranca): ver el paso 3c.
+
+## 3c. Cliente OAuth de Google ("Continue with Google")
+
+En [Google Cloud Console](https://console.cloud.google.com/):
+
+1. Creá un proyecto (o usá uno existente).
+2. **Google Auth Platform → Branding**: nombre de la app, email de soporte y, en *Authorized domains*, tu dominio (`babel.example.com` → `example.com`). **Audience**: *External*. Mientras esté en *Testing* solo entran los *test users* que agregues; para abrirla a todos, *Publish app* (con los scopes `openid`, `email` y `profile` no hace falta verificación de Google).
+3. **Clients → Create client**, tipo *Web application*. En **Authorized redirect URIs** poné `<BETTER_AUTH_URL>/api/auth/callback/google` (p. ej. `https://babel.example.com/api/auth/callback/google`; en desarrollo, otro cliente o la misma lista con `http://localhost:3000/api/auth/callback/google`). *Authorized JavaScript origins* no hace falta.
+4. Copiá el *Client ID* y el *Client secret* a `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` y redeployá. Guardá el secret en el gestor de contraseñas.
+
+Si la redirect URI no coincide exactamente con `BETTER_AUTH_URL` (esquema, dominio, sin `/` final), Google muestra `redirect_uri_mismatch`. Una persona que ya tiene cuenta con email y contraseña no puede entrar con Google con ese mismo email: vuelve a `/sign-in` con "This email already has a Babel account. Sign in with your password." (ver `docs/architecture.md`, Reglas de seguridad).
 
 ## 3b. Health check y despliegue sin corte (Swarm)
 

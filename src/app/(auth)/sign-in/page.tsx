@@ -3,8 +3,21 @@ import { Seal } from "@/components/brand/Seal";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { signIn } from "../actions";
 import { AuthForm } from "../auth-form";
+import { GoogleButton } from "../google-button";
+import { OrDivider } from "../or-divider";
 
-export default function SignInPage() {
+export const instant = false; // per-request search params (?error= from Google)
+
+/** Message for `?error=<code>` after Google sends the user back (the code itself is never shown). */
+function googleError(code: string | string[] | undefined) {
+  if (!code) return undefined;
+  return code === "account_not_linked"
+    ? "This email already has a Babel account. Sign in with your password."
+    : "Google sign-in did not finish. Try again.";
+}
+
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
+  const { error } = await searchParams;
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Brand plate: a header band on mobile, a full column from lg. Decorative except the quote. */}
@@ -34,6 +47,8 @@ export default function SignInPage() {
           </h1>
           <p className="-mt-s3 text-muted lg:-mt-s4">Open your private register of books.</p>
           <AuthForm action={signIn} submitLabel="Sign in" labelledBy="form-title" />
+          <OrDivider />
+          <GoogleButton error={googleError(error)} />
           <p className="text-center text-muted">
             <span aria-hidden="true" className="mb-s2 flex items-center justify-center gap-s3 text-accent-on-ink before:h-px before:w-s8 before:bg-muted after:h-px after:w-s8 after:bg-muted">
               ◆

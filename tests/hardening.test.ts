@@ -32,6 +32,9 @@ const page = async (path: string, cookie = ada.cookie) => {
 };
 const tokenOf = (html: string) => html.match(/<input[^>]*name="submissionToken"[^>]*value="([^"]+)"|<input[^>]*value="([^"]+)"[^>]*name="submissionToken"/)?.slice(1).find(Boolean) ?? "";
 type Field = [string, string | File];
+/** Only the email form of /sign-in (the first one): "Continue with Google" is a second form with its own action fields. */
+const emailForm = (html: string) => html.slice(0, html.indexOf("</form>"));
+
 /** Post the rendered form like a browser without JS: its hidden `$ACTION_*` inputs plus the fields. */
 const post = async (path: string, fields: Field[], cookie = ada.cookie) => {
   const { html } = await page(path, cookie);
@@ -272,7 +275,7 @@ test("POST /sign-in without a Content-Length (chunked) is refused with 413", asy
 });
 
 test("a normal sign-in form post still works, and uploads on /library/new keep their 5 MB window", async () => {
-  const html = await (await fetch(BASE + "/sign-in")).text();
+  const html = emailForm(await (await fetch(BASE + "/sign-in")).text());
   const body = new FormData();
   for (const m of html.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?\/?>/g)) body.set(m[1].replaceAll("&quot;", '"'), (m[2] ?? "").replaceAll("&quot;", '"'));
   body.set("email", "hard-ada@example.com");
@@ -346,7 +349,7 @@ test("proxy body cap: a body just over proxyClientMaxBodySize gets 413, the serv
   expect(over.status).toBe(413);
   await Bun.sleep(200);
   expect(await stderrText()).toMatch(/exceed.*(body|limit)|body.*exceed/i); // Next's own warning: the buffer stopped at the cap
-  const html = await (await fetch(BASE + "/sign-in")).text();
+  const html = emailForm(await (await fetch(BASE + "/sign-in")).text());
   const body = new FormData();
   for (const m of html.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?\/?>/g)) body.set(m[1].replaceAll("&quot;", '"'), (m[2] ?? "").replaceAll("&quot;", '"'));
   body.set("email", "hard-ada@example.com");
@@ -360,7 +363,7 @@ test("proxy body cap: a body just over proxyClientMaxBodySize gets 413, the serv
 
 /** Submit the no-JS sign-in form: its hidden `$ACTION_*` inputs plus the credentials, with or without the proxy's client IP header. */
 const signInForm = async (ip?: string) => {
-  const html = await (await fetch(BASE + "/sign-in")).text();
+  const html = emailForm(await (await fetch(BASE + "/sign-in")).text());
   const body = new FormData();
   for (const m of html.matchAll(/<input type="hidden" name="(\$ACTION[^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], (m[2] ?? "").replaceAll("&quot;", '"'));
   body.append("email", "hard-ada@example.com");

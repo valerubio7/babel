@@ -7,6 +7,8 @@ if (!new URL(TEST_DATABASE_URL).pathname.endsWith("_test")) {
 process.env.DATABASE_URL = TEST_DATABASE_URL;
 process.env.BETTER_AUTH_SECRET = "test-secret-only-for-bun-test-0123456789";
 process.env.BETTER_AUTH_URL = "http://localhost:3000";
+process.env.GOOGLE_CLIENT_ID = "test-client-id.apps.googleusercontent.com";
+process.env.GOOGLE_CLIENT_SECRET = "test-google-secret";
 
 export const ORIGIN = "http://localhost:3000";
 

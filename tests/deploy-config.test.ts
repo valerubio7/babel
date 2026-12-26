@@ -16,7 +16,21 @@ async function startStep(env: Record<string, string>) {
   const [exitCode, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   return { exitCode, out: stdout + stderr };
 }
-const good = { DATABASE_URL: DB, BETTER_AUTH_SECRET: "test-secret-only-for-bun-test-0123456789", BETTER_AUTH_URL: "https://babel.example.com" };
+const good = {
+  DATABASE_URL: DB,
+  BETTER_AUTH_SECRET: "test-secret-only-for-bun-test-0123456789",
+  BETTER_AUTH_URL: "https://babel.example.com",
+  GOOGLE_CLIENT_ID: "test-client-id.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "test-google-secret",
+};
+
+test("start step: a missing GOOGLE_CLIENT_SECRET stops it with the variable named and no dev-file advice", async () => {
+  const r = await startStep({ ...good, GOOGLE_CLIENT_SECRET: "" });
+  expect(r.exitCode).not.toBe(0);
+  expect(r.out).toContain("GOOGLE_CLIENT_SECRET is not set");
+  expect(r.out).not.toContain(ENV_LOCAL);
+  expect(r.out).not.toContain("Migrations applied");
+});
 
 test("start step: a missing BETTER_AUTH_SECRET stops it with the variable named and no dev-file advice", async () => {
   const r = await startStep({ ...good, BETTER_AUTH_SECRET: "" });
