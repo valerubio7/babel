@@ -28,6 +28,7 @@ ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 COVERS_DIR=/data/covers
 COPY --from=prod-deps --chown=bun:bun /app/node_modules ./node_modules
 # .next/cache is Turbopack's build cache (~70 MB), not needed to run.
 COPY --from=build --chown=bun:bun --exclude=cache /app/.next ./.next
+COPY --from=build --chown=bun:bun /app/public ./public
 COPY --chown=bun:bun package.json next.config.ts tsconfig.json ./
 COPY --chown=bun:bun drizzle ./drizzle
 COPY --chown=bun:bun scripts/migrate.ts ./scripts/migrate.ts
