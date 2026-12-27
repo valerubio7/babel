@@ -231,9 +231,14 @@ h3 {
   transform-style: preserve-3d;
   transform: rotateX(-6deg) rotateY(18deg);
 }
-.book-card:hover .book-3d,
+/* Hover only where it is real: on touch screens a tapped card would keep a sticky :hover after going back. */
 .book-card:focus-visible .book-3d {
   transform: translateY(-4px) rotateX(0deg) rotateY(0deg);
+}
+@media (hover: hover) {
+  .book-card:hover .book-3d {
+    transform: translateY(-4px) rotateX(0deg) rotateY(0deg);
+  }
 }
 .book-front {
   position: relative;
@@ -304,9 +309,13 @@ h3 {
   filter: blur(3px);
   transition: opacity var(--duration-hover) var(--ease-hover);
 }
-.book-card:hover .book-floor,
 .book-card:focus-visible .book-floor {
   opacity: 0.55;
+}
+@media (hover: hover) {
+  .book-card:hover .book-floor {
+    opacity: 0.55;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .book-floor {
