@@ -27,7 +27,7 @@ async function AuthLinks() {
 
 export default function Home() {
   return (
-    <main className="px-s8 py-s7">
+    <main className="px-s4 py-s7 min-[760px]:px-s8">
       <h1 className="mb-s5">
         <Lockup width={380} className="max-w-full" />
       </h1>

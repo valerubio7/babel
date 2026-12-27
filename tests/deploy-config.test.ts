@@ -145,3 +145,8 @@ test("the healthcheck grace period covers migrations, and the guide's Swarm copy
   const md = await Bun.file("docs/deploy.md").text();
   expect(md).toContain(`"StartPeriod":${seconds * 1_000_000_000}`);
 });
+
+test("Dockerfile: the final stage ships public/ (the PWA icons)", async () => {
+  const runner = (await text("Dockerfile")).slice((await text("Dockerfile")).indexOf("AS runner"));
+  expect(runner).toMatch(/COPY --from=build --chown=bun:bun \/app\/public \.\/public/);
+});
